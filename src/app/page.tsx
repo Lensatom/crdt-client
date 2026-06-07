@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { DocTree } from "../factory/documentTree";
-import { generateOrderKey } from "../helpers/generateOrderKey";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { DocTree } from "../factory/docTree";
+import { compareOrderKey, generateOrderKey } from "../helpers/orderKey";
 
 export default function Home() {
   const [isReady, setIsReady] = useState(false);
+  const [isFocused, setIsFocused] = useState(true);
+
   const [docSnapshot, setDocSnapshot] = useState<
     { orderKey: string; char: string }[]
   >([]);
   const [cursorPos, setCursorPos] = useState(0);
 
-  const docTree = useMemo(() => new DocTree(), []);
+  const docTree = useMemo(() => new DocTree(compareOrderKey), []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -31,16 +33,17 @@ export default function Home() {
 
     e.preventDefault();
 
-    const orderKeyBefore = docTree.getValueAtPos(cursorPos - 1)?.orderKey ?? "";
+    const orderKeyBefore =
+      docTree.getValueAtPos(cursorPos - 1)?.orderKey ?? null;
 
-    const orderKeyAfter = docTree.getValueAtPos(cursorPos)?.orderKey ?? "";
+    const orderKeyAfter = docTree.getValueAtPos(cursorPos)?.orderKey ?? null;
 
-    const newOrderKey = generateOrderKey(orderKeyBefore, orderKeyAfter);
-
-    console.log("valueBefore", docTree.getValueAtPos(cursorPos - 1));
-    console.log("valueAfter", docTree.getValueAtPos(cursorPos));
-    console.log("newOrderKey", newOrderKey);
-    console.log("EMPTY_LINE");
+    const newOrderKey = generateOrderKey({
+      leftOrderKey: orderKeyBefore,
+      rightOrderKey: orderKeyAfter,
+      pos: cursorPos,
+      personalBuffer: "01",
+    });
 
     docTree.insert({
       orderKey: newOrderKey,
@@ -50,8 +53,6 @@ export default function Home() {
     const updated = docTree.inOrder();
     setDocSnapshot(updated);
 
-    console.log("updated", updated);
-
     setCursorPos((p) => p + 1);
   };
 
@@ -60,18 +61,34 @@ export default function Home() {
     textareaRef.current?.focus();
   };
 
+  if (!isReady) return <div>Loading...</div>;
+
   return (
     <div className="flex flex-col flex-1 items-center justify-center font-sans">
       <main className="flex flex-1 w-screen h-screen flex-col items-center justify-center">
-        <textarea ref={textareaRef} onBeforeInput={handleBeforeInput} />
+        <textarea
+          ref={textareaRef}
+          onBeforeInput={handleBeforeInput}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          autoFocus
+        />
         <div>
-          {docSnapshot.map((node, index) => (
-            <span key={node.orderKey} onClick={() => handleFocus(index)}>
-              {cursorPos === index && "|"}
-              {node.char}
-            </span>
-          ))}
-          {cursorPos === docSnapshot.length && "|"}
+          {[...docSnapshot, { orderKey: "__", char: "2" }].map(
+            (node, index) => (
+              <React.Fragment key={node.orderKey}>
+                {cursorPos === index && isFocused && (
+                  <span className="animate-pulse">|</span>
+                )}
+                <span
+                  className={`${node.orderKey === "__" && "text-transparent"}`}
+                  onClick={() => handleFocus(index)}
+                >
+                  {node.char}
+                </span>
+              </React.Fragment>
+            ),
+          )}
         </div>
       </main>
     </div>

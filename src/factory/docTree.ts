@@ -26,8 +26,10 @@ class DocNode {
 
 export class DocTree {
   root: IDocNode | null;
-  constructor() {
+  compareFunc: (a: string, b: string) => number;
+  constructor(compareFunc: (a: string, b: string) => number) {
     this.root = null;
+    this.compareFunc = compareFunc;
   }
 
   insert(value: IDocNode["value"]) {
@@ -41,13 +43,7 @@ export class DocTree {
 
   private insertDocNode(root: IDocNode, newDocNode: IDocNode) {
     root.size++;
-    if (
-      this.compareOrderKey(
-        newDocNode.value.orderKey,
-        root.value.orderKey,
-        KEY_CHARS,
-      ) < 0
-    ) {
+    if (this.compareFunc(newDocNode.value.orderKey, root.value.orderKey) < 0) {
       if (!root.left) {
         root.left = newDocNode;
       } else {
@@ -60,19 +56,6 @@ export class DocTree {
         this.insertDocNode(root.right, newDocNode);
       }
     }
-  }
-
-  private compareOrderKey(a: string, b: string, chars: string) {
-    const min = Math.min(a.length, b.length);
-
-    for (let i = 0; i < min; i++) {
-      const ai = chars.indexOf(a[i]);
-      const bi = chars.indexOf(b[i]);
-
-      if (ai !== bi) return ai - bi;
-    }
-
-    return a.length - b.length;
   }
 
   getValueAtPos(
