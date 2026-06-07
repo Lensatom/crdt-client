@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { DocTree } from "../factory/docTree";
-import { compareOrderKey, generateOrderKey } from "../helpers/orderKey";
+import { generateOrderKey } from "../helpers/orderKey";
 
 export default function Home() {
   const [isReady, setIsReady] = useState(false);
@@ -13,7 +13,7 @@ export default function Home() {
   >([]);
   const [cursorPos, setCursorPos] = useState(0);
 
-  const docTree = useMemo(() => new DocTree(compareOrderKey), []);
+  const docTree = useMemo(() => new DocTree(), []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -25,9 +25,23 @@ export default function Home() {
     setIsReady(true);
   }, []);
 
-  const handleBeforeInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
-    const input = e as unknown as InputEvent;
-    const char = input.data;
+  const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+    const inputType = (e as any).nativeEvent.inputType;
+    const char = e.currentTarget.value.slice(-1);
+
+    if (inputType === "deleteContentBackward") {
+      const orderKeyBefore =
+        docTree.getValueAtPos(cursorPos - 1)?.orderKey ?? null;
+
+      if (!orderKeyBefore) return;
+      docTree.delete(orderKeyBefore);
+
+      const updated = docTree.inOrder();
+      setDocSnapshot(updated);
+
+      setCursorPos((p) => p - 1);
+      return;
+    }
 
     if (!char) return;
 
@@ -42,7 +56,7 @@ export default function Home() {
       leftOrderKey: orderKeyBefore,
       rightOrderKey: orderKeyAfter,
       pos: cursorPos,
-      personalBuffer: "01",
+      personalBuffer: "0001",
     });
 
     docTree.insert({
@@ -61,6 +75,8 @@ export default function Home() {
     textareaRef.current?.focus();
   };
 
+  console.log(docSnapshot);
+
   if (!isReady) return <div>Loading...</div>;
 
   return (
@@ -68,7 +84,7 @@ export default function Home() {
       <main className="flex flex-1 w-screen h-screen flex-col items-center justify-center">
         <textarea
           ref={textareaRef}
-          onBeforeInput={handleBeforeInput}
+          onInput={handleInput}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           autoFocus
@@ -84,7 +100,7 @@ export default function Home() {
                   className={`${node.orderKey === "__" && "text-transparent"}`}
                   onClick={() => handleFocus(index)}
                 >
-                  {node.char}
+                  {node.char === "\n" ? <br /> : node.char}
                 </span>
               </React.Fragment>
             ),

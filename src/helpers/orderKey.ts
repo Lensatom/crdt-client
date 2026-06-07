@@ -24,15 +24,20 @@ export function generateOrderKey({
     if (!debufferedLeftOrderKey) {
       return KEY_CHARS[1];
     }
-    let orderKey = "";
-    let i = pos;
-    while (i > 0) {
-      orderKey += KEY_CHARS[(i + 1) % KEY_CHARS.length];
-      i = Math.floor(i / KEY_CHARS.length);
+    let newOrderKey = "";
+
+    let leftOrderKeyRank =
+      KEY_CHARS.length * (debufferedLeftOrderKey.length - 1) +
+      KEY_CHARS.indexOf(
+        debufferedLeftOrderKey[debufferedLeftOrderKey.length - 1],
+      );
+    while (leftOrderKeyRank > 0) {
+      newOrderKey += KEY_CHARS[(leftOrderKeyRank + 1) % KEY_CHARS.length];
+      leftOrderKeyRank = Math.floor(leftOrderKeyRank / KEY_CHARS.length);
     }
 
-    if (compareOrderKey(debufferedLeftOrderKey, orderKey) < 0) {
-      return `${orderKey}${personalBuffer}`;
+    if (debufferedLeftOrderKey < newOrderKey) {
+      return `${newOrderKey}${personalBuffer}`;
     }
   }
 
@@ -67,21 +72,6 @@ export function generateOrderKey({
   }
 
   return `${result}${personalBuffer}`;
-}
-
-export function compareOrderKey(leftOrderKey: string, rightOrderKey: string) {
-  const compareChars = `${BUFFER_CHARS}${KEY_CHARS}`;
-
-  const min = Math.min(leftOrderKey.length, rightOrderKey.length);
-
-  for (let i = 0; i < min; i++) {
-    const ai = compareChars.indexOf(leftOrderKey[i]);
-    const bi = compareChars.indexOf(rightOrderKey[i]);
-
-    if (ai !== bi) return ai - bi;
-  }
-
-  return leftOrderKey.length - rightOrderKey.length;
 }
 
 export function debufferOrderKey(orderKey: string) {

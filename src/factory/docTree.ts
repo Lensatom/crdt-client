@@ -26,10 +26,8 @@ class DocNode {
 
 export class DocTree {
   root: IDocNode | null;
-  compareFunc: (a: string, b: string) => number;
-  constructor(compareFunc: (a: string, b: string) => number) {
+  constructor() {
     this.root = null;
-    this.compareFunc = compareFunc;
   }
 
   insert(value: IDocNode["value"]) {
@@ -43,7 +41,7 @@ export class DocTree {
 
   private insertDocNode(root: IDocNode, newDocNode: IDocNode) {
     root.size++;
-    if (this.compareFunc(newDocNode.value.orderKey, root.value.orderKey) < 0) {
+    if (newDocNode.value.orderKey < root.value.orderKey) {
       if (!root.left) {
         root.left = newDocNode;
       } else {
@@ -56,6 +54,32 @@ export class DocTree {
         this.insertDocNode(root.right, newDocNode);
       }
     }
+  }
+
+  delete(orderKey: string) {
+    this.root = this.deleteNode(this.root, orderKey);
+  }
+
+  private deleteNode(root: IDocNode | null, orderKey: string): IDocNode | null {
+    if (!root) return null;
+
+    if (orderKey < root.value.orderKey) {
+      root.left = this.deleteNode(root.left, orderKey);
+    } else if (orderKey > root.value.orderKey) {
+      root.right = this.deleteNode(root.right, orderKey);
+    } else {
+      if (!root.left) return root.right;
+      if (!root.right) return root.left;
+
+      let successor = root.right;
+      while (successor.left) {
+        successor = successor.left;
+      }
+      root.value = successor.value;
+      root.right = this.deleteNode(root.right, successor.value.orderKey);
+    }
+    root.size--;
+    return root;
   }
 
   getValueAtPos(
