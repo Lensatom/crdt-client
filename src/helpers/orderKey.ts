@@ -1,16 +1,14 @@
-import { BUFFER_CHARS, KEY_CHARS } from "../constants/keyChars";
+import { KEY_CHARS } from "../constants";
 
 interface GenerateOrderKeyParams {
   leftOrderKey: string | null;
   rightOrderKey: string | null;
-  pos: number;
   personalBuffer: string;
 }
 
 export function generateOrderKey({
   leftOrderKey,
   rightOrderKey,
-  pos,
   personalBuffer,
 }: GenerateOrderKeyParams): string {
   const debufferedLeftOrderKey = leftOrderKey
@@ -22,7 +20,7 @@ export function generateOrderKey({
 
   if (!debufferedRightOrderKey) {
     if (!debufferedLeftOrderKey) {
-      return KEY_CHARS[1];
+      return `${KEY_CHARS[1]}${personalBuffer}`;
     }
     let newOrderKey = "";
 
@@ -42,10 +40,9 @@ export function generateOrderKey({
   }
 
   if (!leftOrderKey && rightOrderKey) {
-    generateOrderKey({
-      leftOrderKey: "a",
+    return generateOrderKey({
+      leftOrderKey: `${KEY_CHARS[1]}${KEY_CHARS[1]}${KEY_CHARS[1]}${KEY_CHARS[1]}`,
       rightOrderKey,
-      pos,
       personalBuffer,
     });
   }

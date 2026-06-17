@@ -1,73 +1,44 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { DocTree } from "../factory/docTree";
-import { generateOrderKey } from "../helpers/orderKey";
+import { useEditorWithOperations } from "../hooks/useEditorWithOperations";
 
 export default function Home() {
-  const [isReady, setIsReady] = useState(false);
-  const [isFocused, setIsFocused] = useState(true);
-
-  const [docSnapshot, setDocSnapshot] = useState<
-    { orderKey: string; char: string }[]
-  >([]);
-  const [cursorPos, setCursorPos] = useState(0);
+  const personalBuffer = "0001"
 
   const docTree = useMemo(() => new DocTree(), []);
 
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { document, changeEditorContent } = useEditorWithOperations({
+    docTree: docTree,
+    initialDocument: [],
+    personalBuffer: personalBuffer
+  })
 
-  useEffect(() => {
-    for (let node in docSnapshot) {
-      docTree.insert(docSnapshot[node]);
-    }
-    setDocSnapshot(docTree.inOrder());
-    setIsReady(true);
-  }, []);
+  const [isReady, setIsReady] = useState(true);
+  const [isFocused, setIsFocused] = useState(true);
+  const [cursorPos, setCursorPos] = useState(0);
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
     const inputType = (e as any).nativeEvent.inputType;
-    const char = e.currentTarget.value.slice(-1);
+    const value = e.currentTarget.value.slice(-1);
 
-    if (inputType === "deleteContentBackward") {
-      const orderKeyBefore =
-        docTree.getValueAtPos(cursorPos - 1)?.orderKey ?? null;
-
-      if (!orderKeyBefore) return;
-      docTree.delete(orderKeyBefore);
-
-      const updated = docTree.inOrder();
-      setDocSnapshot(updated);
-
-      setCursorPos((p) => p - 1);
-      return;
-    }
-
-    if (!char) return;
-
+    if (!value) return;
     e.preventDefault();
 
-    const orderKeyBefore =
-      docTree.getValueAtPos(cursorPos - 1)?.orderKey ?? null;
-
-    const orderKeyAfter = docTree.getValueAtPos(cursorPos)?.orderKey ?? null;
-
-    const newOrderKey = generateOrderKey({
-      leftOrderKey: orderKeyBefore,
-      rightOrderKey: orderKeyAfter,
-      pos: cursorPos,
-      personalBuffer: "0001",
-    });
-
-    docTree.insert({
-      orderKey: newOrderKey,
-      char,
-    });
-
-    const updated = docTree.inOrder();
-    setDocSnapshot(updated);
+    if (cursorPos === document.length) {
+      changeEditorContent({
+        action: "append",
+        position: cursorPos,
+        value: value,
+        userBuffer: personalBuffer
+      })
+    }
 
     setCursorPos((p) => p + 1);
+    return;
   };
 
   const handleFocus = (position: number) => {
@@ -75,7 +46,7 @@ export default function Home() {
     textareaRef.current?.focus();
   };
 
-  console.log(docSnapshot);
+  console.log(document);
 
   if (!isReady) return <div>Loading...</div>;
 
@@ -88,19 +59,23 @@ export default function Home() {
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           autoFocus
+          className="h-0 opacity-0 overflow-hidden absolute"
         />
-        <div>
-          {[...docSnapshot, { orderKey: "__", char: "2" }].map(
+        <div
+          onClick={() => handleFocus(document.length)}
+          className="w-200 h-200 border p-6"
+        >
+          {[...document, { key: "__", value: "2" }].map(
             (node, index) => (
-              <React.Fragment key={node.orderKey}>
+              <React.Fragment key={`${node.key}`}>
                 {cursorPos === index && isFocused && (
                   <span className="animate-pulse">|</span>
                 )}
                 <span
-                  className={`${node.orderKey === "__" && "text-transparent"}`}
+                  className={`${node.key === "__" && "text-transparent"}`}
                   onClick={() => handleFocus(index)}
                 >
-                  {node.char === "\n" ? <br /> : node.char}
+                  {node.value === "\n" ? <br /> : node.value}
                 </span>
               </React.Fragment>
             ),

@@ -1,59 +1,90 @@
-import { KEY_CHARS } from "../constants/keyChars";
+const MAX_NODE_SIZE = 100;
 
 interface IDocNode {
-  value: {
-    orderKey: string;
-    char: string;
-  };
+  orderKey: string;
+  value: string;
   left: IDocNode | null;
   right: IDocNode | null;
   size: number;
+  isFull: boolean;
 }
 
-class DocNode {
-  value: IDocNode["value"];
-  left: IDocNode["left"];
-  right: IDocNode["right"];
-  size: IDocNode["size"];
+class DocNode implements IDocNode {
+  orderKey: string;
+  value: string;
+  left: IDocNode | null;
+  right: IDocNode | null;
+  size: number;
+  isFull: boolean;
 
-  constructor(value: any) {
+  constructor(orderKey: string, value: string) {
+    this.orderKey = orderKey;
     this.value = value;
     this.left = null;
     this.right = null;
-    this.size = 1;
+    this.size = value.length;
+    this.isFull = value.length >= MAX_NODE_SIZE;
   }
 }
 
 export class DocTree {
-  root: IDocNode | null;
-  constructor() {
-    this.root = null;
+  root: IDocNode | null = null;
+
+  private updateMetadata(node: IDocNode) {
+    node.size =
+      node.value.length + (node.left?.size ?? 0) + (node.right?.size ?? 0);
+
+    node.isFull = node.value.length >= MAX_NODE_SIZE;
   }
 
-  insert(value: IDocNode["value"]) {
-    const newDocNode = new DocNode(value);
-    if (!this.root) {
-      this.root = newDocNode;
-    } else {
-      this.insertDocNode(this.root, newDocNode);
-    }
+  insert(orderKey: string, value: string) {
+    this.root = this.insertNode(this.root, new DocNode(orderKey, value));
   }
 
-  private insertDocNode(root: IDocNode, newDocNode: IDocNode) {
-    root.size++;
-    if (newDocNode.value.orderKey < root.value.orderKey) {
-      if (!root.left) {
-        root.left = newDocNode;
-      } else {
-        this.insertDocNode(root.left, newDocNode);
-      }
-    } else {
-      if (!root.right) {
-        root.right = newDocNode;
-      } else {
-        this.insertDocNode(root.right, newDocNode);
-      }
+  private insertNode(root: IDocNode | null, newNode: IDocNode): IDocNode {
+    if (!root) {
+      return newNode;
     }
+
+    if (newNode.orderKey < root.orderKey) {
+      root.left = this.insertNode(root.left, newNode);
+    } else {
+      root.right = this.insertNode(root.right, newNode);
+    }
+
+    this.updateMetadata(root);
+
+    return root;
+  }
+
+  appendValue(orderKey: string, value: string) {
+    this.root = this.appendNodeValue(this.root, orderKey, value);
+  }
+
+  private appendNodeValue(
+    root: IDocNode | null,
+    orderKey: string,
+    value: string,
+  ): IDocNode {
+    if (!root) {
+      throw new Error(`Node ${orderKey} does not exist`);
+    }
+
+    if (orderKey < root.orderKey) {
+      root.left = this.appendNodeValue(root.left, orderKey, value);
+    } else if (orderKey > root.orderKey) {
+      root.right = this.appendNodeValue(root.right, orderKey, value);
+    } else {
+      if (root.value.length + value.length > MAX_NODE_SIZE) {
+        throw new Error(`Node ${orderKey} is full`);
+      }
+
+      root.value += value;
+    }
+
+    this.updateMetadata(root);
+
+    return root;
   }
 
   delete(orderKey: string) {
@@ -61,58 +92,67 @@ export class DocTree {
   }
 
   private deleteNode(root: IDocNode | null, orderKey: string): IDocNode | null {
-    if (!root) return null;
+    if (!root) {
+      return null;
+    }
 
-    if (orderKey < root.value.orderKey) {
+    if (orderKey < root.orderKey) {
       root.left = this.deleteNode(root.left, orderKey);
-    } else if (orderKey > root.value.orderKey) {
+    } else if (orderKey > root.orderKey) {
       root.right = this.deleteNode(root.right, orderKey);
     } else {
       if (!root.left) return root.right;
       if (!root.right) return root.left;
 
       let successor = root.right;
+
       while (successor.left) {
         successor = successor.left;
       }
+
+      root.orderKey = successor.orderKey;
       root.value = successor.value;
-      root.right = this.deleteNode(root.right, successor.value.orderKey);
+
+      root.right = this.deleteNode(root.right, successor.orderKey);
     }
-    root.size--;
+
+    this.updateMetadata(root);
+
     return root;
   }
 
-  getValueAtPos(
-    pos: number,
-    node: IDocNode | null = this.root,
-  ): IDocNode["value"] | null | undefined {
-    if (!node) return null;
+  nodeAtPos(pos: number, node: IDocNode | null = this.root): IDocNode | null {
+    if (!node) {
+      return null;
+    }
 
     const leftSize = node.left?.size ?? 0;
+    const nodeLength = node.value.length;
 
     if (pos < leftSize) {
-      return this.getValueAtPos(pos, node.left);
+      return this.nodeAtPos(pos, node.left);
     }
 
-    if (pos === leftSize) {
-      return node.value;
+    if (pos < leftSize + nodeLength) {
+      return node;
     }
 
-    if (pos > leftSize) {
-      return this.getValueAtPos(pos - leftSize - 1, node.right);
-    }
+    return this.nodeAtPos(pos - leftSize - nodeLength, node.right);
   }
 
   inOrder() {
-    const result: IDocNode["value"][] = [];
-    this.inOrderTraversal(this.root, result);
-    return result;
-  }
+    const result: IDocNode[] = [];
 
-  private inOrderTraversal(node: IDocNode | null, result: IDocNode["value"][]) {
-    if (!node) return;
-    this.inOrderTraversal(node.left, result);
-    result.push(node.value);
-    this.inOrderTraversal(node.right, result);
+    const traverse = (node: IDocNode | null) => {
+      if (!node) return;
+
+      traverse(node.left);
+      result.push(node);
+      traverse(node.right);
+    };
+
+    traverse(this.root);
+
+    return result;
   }
 }
