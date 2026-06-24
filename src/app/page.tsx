@@ -16,25 +16,53 @@ export default function Home() {
     personalBuffer: personalBuffer
   })
 
+  console.log("orderKeysInOrder", orderKeysInOrder)
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      const deletedInfo = changeEditorContent({
+        action: "delete",
+        index: 0,
+        userBuffer: personalBuffer
+      });
+      console.log("deletedInfo", deletedInfo);
+      e.currentTarget.value = "";
+    } else if (e.key === "Delete") {
+      e.preventDefault();
+      const deletedInfo = changeEditorContent({
+        action: "delete",
+        index: 1,
+        userBuffer: personalBuffer
+      });
+      console.log("deletedInfo", deletedInfo);
+      e.currentTarget.value = "";
+    }
+  };
+
   const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
-    const inputType = (e as any).nativeEvent.inputType;
-    const value = e.currentTarget.value.slice(-1);
-
+    const value = e.currentTarget.value;
     if (!value) return;
-    e.preventDefault();
 
-    changeEditorContent({
-      action: "add",
-      value: value,
-      userBuffer: personalBuffer
-    })
+    for (let i = 0; i < value.length; i++) {
+      const char = value[i];
+      changeEditorContent({
+        action: "add",
+        value: char,
+        userBuffer: personalBuffer
+      });
+    }
 
-    return;
+    e.currentTarget.value = "";
   };
 
   const focus = () => {
     textareaRef.current?.focus();
   };
+
+  const blur = () => {
+    editorStore.updateFocus("", 0);
+  }
 
   const focusAtEnd = () => {
     const lastOrderKey = orderKeysInOrder[orderKeysInOrder.length - 1];
@@ -50,23 +78,24 @@ export default function Home() {
       <main className="flex flex-1 w-screen h-screen flex-col items-center justify-center">
         <textarea
           ref={textareaRef}
-          onInput={handleInput}
           autoFocus
+          onInput={handleInput}
+          onKeyDown={handleKeyDown}
+          onBlur={blur}
           className="h-0 opacity-0 overflow-hidden absolute"
         />
         <div
           onClick={focusAtEnd}
-          className="w-200 h-200 border p-6"
+          className="w-200 h-200 border p-6 overflow-y-auto"
         >
           {orderKeysInOrder.map((key) => (
             <EditorNode
               key={key}
               orderKey={key}
               focus={focus}
-              isLastNode={key === orderKeysInOrder[orderKeysInOrder.length - 1]}
             />
           ))}
-          {!orderKeysInOrder && <span className="absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]" />}
+          {!orderKeysInOrder.length && <p className="w-px h-[1.2em] bg-black animate-[blink-cursor_1s_step-end_infinite]" />}
         </div>
       </main>
     </div>

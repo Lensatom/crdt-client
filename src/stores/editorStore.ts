@@ -1,4 +1,4 @@
-const MAX_NODE_SIZE = 100;
+const MAX_NODE_SIZE = 500;
 
 interface IEditorNode {
   orderKey: string;

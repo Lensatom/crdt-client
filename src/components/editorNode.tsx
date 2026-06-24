@@ -4,13 +4,11 @@ import { editorStore } from "../stores/editorStore";
 interface IEditorNodeProps {
   orderKey: string;
   focus: () => void;
-  isLastNode: boolean;
 }
 
 export function EditorNode({
   orderKey,
-  focus,
-  isLastNode
+  focus
 }: IEditorNodeProps) {
 
   const [nodeOrderKeys, setNodeOrderKeys] = useState([orderKey])
@@ -40,6 +38,7 @@ export function EditorNode({
       {nodeOrderKeys.map((key) => {
         const node = data[key];
         if (!node) return null;
+        console.log(node.value)
         return (
           <span key={key}>
             {node.value.length === 0 ? (
@@ -55,6 +54,31 @@ export function EditorNode({
               node.value.split('').map((char: string, index: number) => {
                 const isCaretLeft = focusedNodeOrderKey === key && focusedAt === index;
                 const isCaretRight = focusedNodeOrderKey === key && focusedAt === index + 1 && index === node.value.length - 1;
+
+                if (char === '\n') {
+                  return (
+                    <span key={`${key}-${index}`} className="inline">
+                      {isCaretLeft && (
+                        <span className="relative inline-block w-0 h-[1.2em] align-middle">
+                          <span className="absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]" />
+                        </span>
+                      )}
+                      <span className="relative inline-block w-0 h-[1.2em] align-middle">
+                        <span onClick={(e) => { e.stopPropagation(); updateFocus(key, index); }} className="absolute right-0 top-0 w-3 h-full cursor-text" />
+                      </span>
+                      <br />
+                      {isCaretRight && (
+                        <span className="relative inline-block w-0 h-[1.2em] align-middle">
+                          <span className="absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]" />
+                        </span>
+                      )}
+                      <span className="relative inline-block w-0 h-[1.2em] align-middle">
+                        <span onClick={(e) => { e.stopPropagation(); updateFocus(key, index + 1); }} className="absolute left-0 top-0 w-3 h-full cursor-text" />
+                      </span>
+                    </span>
+                  )
+                }
+
                 return (
                   <span
                     key={`${key}-${index}`}
