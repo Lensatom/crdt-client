@@ -1,25 +1,20 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
-import { DocTree } from "../factory/docTree";
+import React, { useRef } from "react";
+import { EditorNode } from "../components/editorNode";
 import { useEditorWithOperations } from "../hooks/useEditorWithOperations";
+import { editorStore } from "../stores/editorStore";
 
 export default function Home() {
+
   const personalBuffer = "0001"
 
-  const docTree = useMemo(() => new DocTree(), []);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const { document, changeEditorContent } = useEditorWithOperations({
-    docTree: docTree,
-    initialDocument: [],
+  const { orderKeysInOrder, changeEditorContent } = useEditorWithOperations({
+    editorStore: editorStore,
     personalBuffer: personalBuffer
   })
-
-  const [isReady, setIsReady] = useState(true);
-  const [isFocused, setIsFocused] = useState(true);
-  const [cursorPos, setCursorPos] = useState(0);
-
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
     const inputType = (e as any).nativeEvent.inputType;
@@ -28,27 +23,27 @@ export default function Home() {
     if (!value) return;
     e.preventDefault();
 
-    if (cursorPos === document.length) {
-      changeEditorContent({
-        action: "append",
-        position: cursorPos,
-        value: value,
-        userBuffer: personalBuffer
-      })
-    }
+    changeEditorContent({
+      action: "add",
+      value: value,
+      userBuffer: personalBuffer
+    })
 
-    setCursorPos((p) => p + 1);
     return;
   };
 
-  const handleFocus = (position: number) => {
-    setCursorPos(position);
+  const focus = () => {
     textareaRef.current?.focus();
   };
 
-  console.log(document);
-
-  if (!isReady) return <div>Loading...</div>;
+  const focusAtEnd = () => {
+    const lastOrderKey = orderKeysInOrder[orderKeysInOrder.length - 1];
+    const node = editorStore.nodeAtOrderKey(lastOrderKey);
+    if (node) {
+      editorStore.updateFocus(lastOrderKey, node.value.length);
+    }
+    focus();
+  }
 
   return (
     <div className="flex flex-col flex-1 items-center justify-center font-sans">
@@ -56,30 +51,22 @@ export default function Home() {
         <textarea
           ref={textareaRef}
           onInput={handleInput}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
           autoFocus
           className="h-0 opacity-0 overflow-hidden absolute"
         />
         <div
-          onClick={() => handleFocus(document.length)}
+          onClick={focusAtEnd}
           className="w-200 h-200 border p-6"
         >
-          {[...document, { key: "__", value: "2" }].map(
-            (node, index) => (
-              <React.Fragment key={`${node.key}`}>
-                {cursorPos === index && isFocused && (
-                  <span className="animate-pulse">|</span>
-                )}
-                <span
-                  className={`${node.key === "__" && "text-transparent"}`}
-                  onClick={() => handleFocus(index)}
-                >
-                  {node.value === "\n" ? <br /> : node.value}
-                </span>
-              </React.Fragment>
-            ),
-          )}
+          {orderKeysInOrder.map((key) => (
+            <EditorNode
+              key={key}
+              orderKey={key}
+              focus={focus}
+              isLastNode={key === orderKeysInOrder[orderKeysInOrder.length - 1]}
+            />
+          ))}
+          {!orderKeysInOrder && <span className="absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]" />}
         </div>
       </main>
     </div>
