@@ -2,6 +2,7 @@
 
 import React, { useRef } from "react";
 import { EditorNode } from "../components/editorNode";
+import { VirtualEditor } from "../components/virtualEditor";
 import { useEditorWithOperations } from "../hooks/useEditorWithOperations";
 import { editorStore } from "../stores/editorStore";
 
@@ -11,12 +12,12 @@ export default function Home() {
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const rollRef = useRef<HTMLDivElement>(null);
+
   const { orderKeysInOrder, changeEditorContent } = useEditorWithOperations({
     editorStore: editorStore,
     personalBuffer: personalBuffer
   })
-
-  console.log("orderKeysInOrder", orderKeysInOrder)
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Backspace") {
@@ -41,6 +42,8 @@ export default function Home() {
   };
 
   const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+    console.log("height", rollRef.current?.offsetHeight)
+
     const value = e.currentTarget.value;
     if (!value) return;
 
@@ -86,16 +89,21 @@ export default function Home() {
         />
         <div
           onClick={focusAtEnd}
-          className="w-200 h-200 border p-6 overflow-y-auto"
+          className="relative w-200 h-200 border overflow-y-auto"
         >
-          {orderKeysInOrder.map((key) => (
-            <EditorNode
-              key={key}
-              orderKey={key}
-              focus={focus}
-            />
-          ))}
-          {!orderKeysInOrder.length && <p className="w-px h-[1.2em] bg-black animate-[blink-cursor_1s_step-end_infinite]" />}
+          <div ref={rollRef} id="editor-container" className="w-full p-6 relative">
+            {orderKeysInOrder.map((key) => (
+              <span key={key}>
+                <EditorNode
+                  orderKey={key}
+                  focus={focus}
+                // observe
+                />
+              </span>
+            ))}
+            {!orderKeysInOrder.length && <p className="w-px h-[1.2em] bg-black animate-[blink-cursor_1s_step-end_infinite]" />}
+            {/* <VirtualEditor focus={focus} /> */}
+          </div>
         </div>
       </main>
     </div>

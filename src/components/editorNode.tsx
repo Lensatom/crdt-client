@@ -1,14 +1,17 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { editorStore } from "../stores/editorStore";
+import { virtualizationStore } from "../stores/virtualizationStore";
 
 interface IEditorNodeProps {
   orderKey: string;
   focus: () => void;
+  observe?: boolean;
 }
 
 export function EditorNode({
   orderKey,
-  focus
+  focus,
+  observe
 }: IEditorNodeProps) {
 
   const [nodeOrderKeys, setNodeOrderKeys] = useState([orderKey])
@@ -33,14 +36,52 @@ export function EditorNode({
     editorStore.updateFocus(key, index);
   }
 
+  const getRandomColor = (key: string) => {
+    const colors = [
+      "bg-red-500",
+      "bg-blue-500",
+      "bg-green-500",
+      "bg-yellow-500",
+      "bg-purple-500",
+      "bg-pink-500",
+      "bg-orange-500",
+      "bg-indigo-500",
+      "bg-teal-500",
+      "bg-cyan-500",
+      "bg-lime-500",
+      "bg-violet-500",
+    ];
+    const hash = key.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    return colors[hash % colors.length];
+  }
+
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!observe) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        virtualizationStore.add(orderKey);
+      } else {
+        virtualizationStore.remove(orderKey);
+      }
+    });
+
+    observer.observe(ref.current as HTMLSpanElement);
+
+    return () => {
+      observer.disconnect();
+      virtualizationStore.remove(orderKey);
+    };
+  }, [orderKey, observe]);
+
   return (
     <span>
       {nodeOrderKeys.map((key) => {
         const node = data[key];
         if (!node) return null;
-        console.log(node.value)
         return (
-          <span key={key}>
+          <span ref={ref} key={key} className={getRandomColor(key)}>
             {node.value.length === 0 ? (
               <span
                 onClick={() => updateFocus(key, 0)}
@@ -57,7 +98,7 @@ export function EditorNode({
 
                 if (char === '\n') {
                   return (
-                    <span key={`${key}-${index}`} className="inline">
+                    <span key={`${key}-${index}`} id={observe ? `${key}-${index}` : undefined} className="inline">
                       {isCaretLeft && (
                         <span className="relative inline-block w-0 h-[1.2em] align-middle">
                           <span className="absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]" />
@@ -82,6 +123,7 @@ export function EditorNode({
                 return (
                   <span
                     key={`${key}-${index}`}
+                    id={observe ? `${key}-${index}` : undefined}
                     className="relative inline-block whitespace-pre"
                   >
                     {char}

@@ -5,6 +5,7 @@ interface IEditorNode {
   value: string;
   left: IEditorNode | null;
   right: IEditorNode | null;
+  parent: IEditorNode | null;
   size: number;
   isFull: boolean;
 }
@@ -14,6 +15,7 @@ class EditorNode implements IEditorNode {
   value: string;
   left: IEditorNode | null;
   right: IEditorNode | null;
+  parent: IEditorNode | null;
   size: number;
   isFull: boolean;
 
@@ -22,6 +24,7 @@ class EditorNode implements IEditorNode {
     this.value = value;
     this.left = null;
     this.right = null;
+    this.parent = null;
     this.size = value.length;
     this.isFull = value.length >= MAX_NODE_SIZE;
   }
@@ -100,22 +103,39 @@ class EditorStore {
     node.isFull = node.value.length >= MAX_NODE_SIZE;
   }
 
+  private setLeft(parent: IEditorNode, child: IEditorNode | null) {
+    parent.left = child;
+    if (child) {
+      child.parent = parent;
+    }
+  }
+
+  private setRight(parent: IEditorNode, child: IEditorNode | null) {
+    parent.right = child;
+    if (child) {
+      child.parent = parent;
+    }
+  }
+
   insert(orderKey: string, value: string) {
     this.root = this.insertNode(this.root, new EditorNode(orderKey, value));
+    if (this.root) {
+      this.root.parent = null;
+    }
+    this.listeners[orderKey]?.forEach((listener) => {
+      listener();
+    });
   }
 
   private insertNode(root: IEditorNode | null, newNode: IEditorNode): IEditorNode {
     if (!root) {
-      this.listeners[newNode.orderKey]?.forEach((listener) => {
-        listener();
-      });
       return newNode;
     }
 
     if (newNode.orderKey < root.orderKey) {
-      root.left = this.insertNode(root.left, newNode);
+      this.setLeft(root, this.insertNode(root.left, newNode));
     } else {
-      root.right = this.insertNode(root.right, newNode);
+      this.setRight(root, this.insertNode(root.right, newNode));
     }
 
     this.updateMetadata(root);
@@ -125,6 +145,9 @@ class EditorStore {
 
   appendValue(orderKey: string, value: string) {
     this.root = this.appendNodeValue(this.root, orderKey, value);
+    if (this.root) {
+      this.root.parent = null;
+    }
   }
 
   private appendNodeValue(
@@ -137,9 +160,9 @@ class EditorStore {
     }
 
     if (orderKey < root.orderKey) {
-      root.left = this.appendNodeValue(root.left, orderKey, value);
+      this.setLeft(root, this.appendNodeValue(root.left, orderKey, value));
     } else if (orderKey > root.orderKey) {
-      root.right = this.appendNodeValue(root.right, orderKey, value);
+      this.setRight(root, this.appendNodeValue(root.right, orderKey, value));
     } else {
       if (root.value.length + value.length > MAX_NODE_SIZE) {
         throw new Error(`Node ${orderKey} is full`);
@@ -157,6 +180,9 @@ class EditorStore {
 
   updateValue(orderKey: string, value: string) {
     this.root = this.updateNodeValue(this.root, orderKey, value);
+    if (this.root) {
+      this.root.parent = null;
+    }
   }
 
   private updateNodeValue(
@@ -169,9 +195,9 @@ class EditorStore {
     }
 
     if (orderKey < root.orderKey) {
-      root.left = this.updateNodeValue(root.left, orderKey, value);
+      this.setLeft(root, this.updateNodeValue(root.left, orderKey, value));
     } else if (orderKey > root.orderKey) {
-      root.right = this.updateNodeValue(root.right, orderKey, value);
+      this.setRight(root, this.updateNodeValue(root.right, orderKey, value));
     } else {
       root.value = value;
       this.listeners[orderKey]?.forEach((listener) => {
@@ -186,6 +212,9 @@ class EditorStore {
 
   delete(orderKey: string) {
     this.root = this.deleteNode(this.root, orderKey);
+    if (this.root) {
+      this.root.parent = null;
+    }
   }
 
   private deleteNode(root: IEditorNode | null, orderKey: string): IEditorNode | null {
@@ -194,9 +223,9 @@ class EditorStore {
     }
 
     if (orderKey < root.orderKey) {
-      root.left = this.deleteNode(root.left, orderKey);
+      this.setLeft(root, this.deleteNode(root.left, orderKey));
     } else if (orderKey > root.orderKey) {
-      root.right = this.deleteNode(root.right, orderKey);
+      this.setRight(root, this.deleteNode(root.right, orderKey));
     } else {
       if (!root.left) return root.right;
       if (!root.right) return root.left;
@@ -210,7 +239,7 @@ class EditorStore {
       root.orderKey = successor.orderKey;
       root.value = successor.value;
 
-      root.right = this.deleteNode(root.right, successor.orderKey);
+      this.setRight(root, this.deleteNode(root.right, successor.orderKey));
 
       this.listeners[root.orderKey]?.forEach((listener) => {
         listener();
@@ -257,20 +286,32 @@ class EditorStore {
     return this.nodeAtOrderKey(orderKey, node.right);
   }
 
-  next(orderKey: string): IEditorNode | null {
-    const node = this.nodeAtOrderKey(orderKey)
-    if (!node) return null
-    return this.nextNode(node.right);
+  private leftmost(node: IEditorNode): IEditorNode {
+    while (node.left) {
+      node = node.left;
+    }
+
+    return node;
   }
 
-  private nextNode(node: IEditorNode | null): IEditorNode | null {
-    if (!node) {
-      return null;
+  next(node: IEditorNode | null): IEditorNode | null {
+    if (!node) return null;
+
+    // Case 1: There is a right subtree.
+    if (node.right) {
+      return this.leftmost(node.right);
     }
-    if (!node.left) {
-      return node;
+
+    // Case 2: Walk up until we come from a left child.
+    let current = node;
+    let parent = current.parent;
+
+    while (parent && current === parent.right) {
+      current = parent;
+      parent = parent.parent;
     }
-    return this.nextNode(node.left);
+
+    return parent;
   }
 
   // prev(orderKey: string): IEditorNode | null {
