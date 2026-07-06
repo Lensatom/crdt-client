@@ -5,13 +5,11 @@ import { virtualizationStore } from "../stores/virtualizationStore";
 interface IEditorNodeProps {
   orderKey: string;
   focus: () => void;
-  observe?: boolean;
 }
 
 export function EditorNode({
   orderKey,
-  focus,
-  observe
+  focus
 }: IEditorNodeProps) {
 
   const [nodeOrderKeys, setNodeOrderKeys] = useState([orderKey])
@@ -55,33 +53,13 @@ export function EditorNode({
     return colors[hash % colors.length];
   }
 
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (!observe) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        virtualizationStore.add(orderKey);
-      } else {
-        virtualizationStore.remove(orderKey);
-      }
-    });
-
-    observer.observe(ref.current as HTMLSpanElement);
-
-    return () => {
-      observer.disconnect();
-      virtualizationStore.remove(orderKey);
-    };
-  }, [orderKey, observe]);
-
   return (
     <span>
       {nodeOrderKeys.map((key) => {
         const node = data[key];
         if (!node) return null;
         return (
-          <span ref={ref} key={key} className={getRandomColor(key)}>
+          <span key={key} className={getRandomColor(key)}>
             {node.value.length === 0 ? (
               <span
                 onClick={() => updateFocus(key, 0)}
@@ -98,7 +76,7 @@ export function EditorNode({
 
                 if (char === '\n') {
                   return (
-                    <span key={`${key}-${index}`} id={observe ? `${key}-${index}` : undefined} className="inline">
+                    <span key={`${key}-${index}`} id={`${key}-${index}`} className="inline">
                       {isCaretLeft && (
                         <span className="relative inline-block w-0 h-[1.2em] align-middle">
                           <span className="absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]" />
@@ -123,7 +101,7 @@ export function EditorNode({
                 return (
                   <span
                     key={`${key}-${index}`}
-                    id={observe ? `${key}-${index}` : undefined}
+                    id={`${key}-${index}`}
                     className="relative inline-block whitespace-pre"
                   >
                     {char}

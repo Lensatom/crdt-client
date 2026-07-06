@@ -1,12 +1,11 @@
-import { useState } from "react";
+import { createDomEditorNode } from "../helpers/domEditorNode";
 import { generateOrderKey } from "../helpers/orderKey";
 
 export const useEditorWithOperations = ({
   editorStore,
-  personalBuffer
+  personalBuffer,
+  focus
 }: any) => {
-
-  const [orderKeysInOrder, setOrderKeysInOrder] = useState<string[]>([])
 
   const appendSameNode = ({ currentNode, value }: any) => {
     editorStore.appendValue(currentNode.orderKey, value);
@@ -21,8 +20,17 @@ export const useEditorWithOperations = ({
       personalBuffer
     });
 
+    const newNodeEl = createDomEditorNode(newOrderKey, focus)
+    const nextNode = editorStore.next(currentNode?.orderKey)?.orderKey ?? null
+    const nextNodeEl = document.getElementById(nextNode)
+
+    if (nextNode && nextNodeEl) {
+      nextNodeEl.before(newNodeEl)
+    } else {
+      document.getElementById("editor-container")?.appendChild(newNodeEl)
+    }
+
     editorStore.insert(newOrderKey, value);
-    setOrderKeysInOrder((prev) => [...prev, newOrderKey])
     editorStore.updateFocus(newOrderKey, value.length)
     return
   }
@@ -44,12 +52,23 @@ export const useEditorWithOperations = ({
     const valueBeforeEditPoint = currentNode.value.slice(0, editorStore.focusedAt)
     const valueAfterEditPoint = currentNode.value.slice(editorStore.focusedAt)
 
+    const firsttNodeEl = createDomEditorNode(firstOrderKeyBetween, focus)
+    const secondNodeEl = createDomEditorNode(secondOrderKeyBetween, focus)
+
+    const currentNodeEl = document.getElementById(currentNode?.orderKey ?? null)
+
+    if (currentNodeEl) {
+      console.log("Found")
+      currentNodeEl.after(firsttNodeEl)
+      firsttNodeEl.after(secondNodeEl)
+    } else {
+      document.getElementById("editor-container")?.appendChild(firsttNodeEl)
+      firsttNodeEl.after(secondNodeEl)
+    }
+
     editorStore.updateValue(currentNode.orderKey, valueBeforeEditPoint)
     editorStore.insert(firstOrderKeyBetween, value)
     editorStore.insert(secondOrderKeyBetween, valueAfterEditPoint)
-
-    const orderKeyIndex = orderKeysInOrder.indexOf(editorStore.focusedNodeOrderKey)
-    setOrderKeysInOrder((prev) => [...prev.slice(0, orderKeyIndex + 1), firstOrderKeyBetween, secondOrderKeyBetween, ...prev.slice(orderKeyIndex + 1)])
     editorStore.updateFocus(firstOrderKeyBetween, value.length)
     return
   }
@@ -94,7 +113,6 @@ export const useEditorWithOperations = ({
   }
 
   return {
-    orderKeysInOrder,
     changeEditorContent
   }
 }
