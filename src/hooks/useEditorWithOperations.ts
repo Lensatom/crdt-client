@@ -60,7 +60,6 @@ export const useEditorWithOperations = ({
     const currentNodeEl = document.getElementById(currentNode?.orderKey ?? null)
 
     if (currentNodeEl) {
-      console.log("Found")
       currentNodeEl.after(firsttNodeEl)
       firsttNodeEl.after(secondNodeEl)
     } else {
@@ -75,37 +74,73 @@ export const useEditorWithOperations = ({
     return
   }
 
-  const deleteForwardSameNode = ({ currentNode }: any) => {
-    const newValue = currentNode.value.slice(0, editorStore.focusedAt) + currentNode.value.slice(editorStore.focusedAt + 1)
-    editorStore.updateValue(currentNode.orderKey, newValue)
-    editorStore.updateFocus(currentNode.orderKey, editorStore.focusedAt)
+  const deleteBackward = ({ currentNode }: any) => {
+    const rightNode = editorStore.next(editorStore.focusedNodeOrderKey)
+    const leftNode = editorStore.prev(editorStore.focusedNodeOrderKey)
+
+    const secondOrderKey = generateOrderKey({
+      leftOrderKey: currentNode.orderKey,
+      rightOrderKey: rightNode?.orderKey ?? null,
+      personalBuffer
+    })
+
+    const firstNodeValue = currentNode.value.slice(0, editorStore.focusedAt - 1)
+    const secondNodeValue = currentNode.value.slice(editorStore.focusedAt)
+
+    editorStore.updateValue(currentNode.orderKey, firstNodeValue)
+
+    if (firstNodeValue) {
+      editorStore.updateFocus(currentNode.orderKey, editorStore.focusedAt - 1)
+    } else {
+      editorStore.updateFocus(leftNode.orderKey, leftNode.value.length)
+    }
+
+    if (secondNodeValue) {
+      const secondNodeEl = createDomEditorNode(secondOrderKey, focus)
+      const rightNodeEl = document.getElementById(rightNode?.orderKey ?? null)
+      if (rightNodeEl) {
+        rightNodeEl.before(secondNodeEl)
+      } else {
+        document.getElementById("editor-container")?.appendChild(secondNodeEl)
+      }
+      editorStore.insert(secondOrderKey, secondNodeValue)
+    }
   }
 
-  const deleteBackwardSameNode = ({ currentNode }: any) => {
-    const newValue = currentNode.value.slice(0, editorStore.focusedAt - 1) + currentNode.value.slice(editorStore.focusedAt)
-    editorStore.updateValue(currentNode.orderKey, newValue)
-    editorStore.updateFocus(currentNode.orderKey, editorStore.focusedAt - 1)
-  }
+  const deleteForward = ({ currentNode }: any) => {
+    const rightNode = editorStore.next(editorStore.focusedNodeOrderKey)
+    const leftNode = editorStore.prev(editorStore.focusedNodeOrderKey)
 
-  const deleteForwardNextNode = ({ currentNode }: any) => {
-    const nextNode = editorStore.next(currentNode.orderKey)
-    if (!nextNode) return
-    const newValue = currentNode.value.slice(0, editorStore.focusedAt) + nextNode.value.slice(1)
-    editorStore.updateValue(currentNode.orderKey, newValue)
-    editorStore.delete(nextNode.orderKey)
-    editorStore.updateFocus(currentNode.orderKey, 1)
-  }
+    const secondOrderKey = generateOrderKey({
+      leftOrderKey: currentNode.orderKey,
+      rightOrderKey: rightNode?.orderKey ?? null,
+      personalBuffer
+    })
 
-  const deleteBackwardPrevNode = ({ currentNode }: any) => {
-    const prevNode = editorStore.prev(currentNode.orderKey)
-    console.log("coming fromP:", currentNode.orderKey)
-    // console.log("prev is:", prevNode.or)
-    if (!prevNode) return
-    console.log("Deleting", editorStore.focusedAt)
-    const newValue = prevNode.value.slice(0, editorStore.focusedAt - 1) + currentNode.value.slice(editorStore.focusedAt)
-    editorStore.updateValue(prevNode.orderKey, newValue)
-    editorStore.delete(currentNode.orderKey)
-    editorStore.updateFocus(prevNode.orderKey, editorStore.focusedAt - 1)
+    const firstNodeValue = currentNode.value.slice(0, editorStore.focusedAt)
+    const secondNodeValue = currentNode.value.slice(editorStore.focusedAt + 1)
+
+    editorStore.updateValue(currentNode.orderKey, firstNodeValue)
+
+    if (secondNodeValue) {
+      const secondNodeEl = createDomEditorNode(secondOrderKey, focus)
+      const rightNodeEl = document.getElementById(rightNode?.orderKey ?? null)
+      if (rightNodeEl) {
+        rightNodeEl.before(secondNodeEl)
+      } else {
+        document.getElementById("editor-container")?.appendChild(secondNodeEl)
+      }
+      editorStore.insert(secondOrderKey, secondNodeValue)
+      editorStore.updateFocus(secondOrderKey, 0)
+    } else if (rightNode) {
+      editorStore.updateFocus(rightNode.orderKey, 0)
+    } else if (firstNodeValue) {
+      editorStore.updateFocus(currentNode.orderKey, firstNodeValue.length)
+    } else if (leftNode) {
+      editorStore.updateFocus(leftNode.orderKey, leftNode.value.length)
+    } else {
+      editorStore.updateFocus(null, 0)
+    }
   }
 
   const changeEditorContent = ({
@@ -135,17 +170,9 @@ export const useEditorWithOperations = ({
         if (!currentNode) return
 
         if (value === "backspace") {
-          if (editorStore.focusedAt === 0) {
-            deleteBackwardPrevNode({ currentNode })
-            return
-          }
-          deleteBackwardSameNode({ currentNode })
+          deleteBackward({ currentNode })
         } else if (value === "delete") {
-          if (editorStore.focusedAt === currentNode.value.length) {
-            deleteForwardNextNode({ currentNode })
-            return
-          }
-          deleteForwardSameNode({ currentNode })
+          deleteForward({ currentNode })
         }
         break;
 

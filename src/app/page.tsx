@@ -10,6 +10,8 @@ export default function Home() {
 
   const [isFocused, setIsFocused] = useState(true);
 
+  const [size, setSize] = useState(800)
+
   const personalBuffer = "0001"
 
   const focus = () => {
@@ -82,10 +84,10 @@ export default function Home() {
           onBlur={blur}
           className="h-0 opacity-0 overflow-hidden absolute"
         />
-        <div onClick={focus} className="relative w-200 h-200 border overflow-y-auto">
-          {isFocused && <span className="inline-block w-px m-6 h-[1.2em] bg-black animate-[blink-cursor_1s_step-end_infinite]" />}
-          <div className="bg-white absolute top-6 left-6">
-            <div id="editor-container" className="w-full relative" />
+        <div onClick={focus} style={{ width: `${size}px`, height: `${size * (2 ** 0.5)}px` }} className="relative border overflow-y-auto p-24">
+          {isFocused && <span className="inline-block w-px h-[1.2em] bg-black animate-[blink-cursor_1s_step-end_infinite]" />}
+          <div className="bg-white absolute top-24 left-24 right-24 text-[12] leading-8">
+            <p id="editor-container" className="w-full relative" />
           </div>
         </div>
       </main>
