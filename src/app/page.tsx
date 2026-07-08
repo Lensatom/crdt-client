@@ -1,21 +1,24 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { useEditorWithOperations } from "../hooks/useEditorWithOperations";
 import { editorStore } from "../stores/editorStore";
 
 export default function Home() {
 
-  const personalBuffer = "0001"
-
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const focus = () => {
-    textareaRef.current?.focus();
-  };
+  const [isFocused, setIsFocused] = useState(true);
 
+  const personalBuffer = "0001"
+
+  const focus = () => {
+    textareaRef.current?.focus()
+    setIsFocused(true)
+  }
   const blur = () => {
-    editorStore.updateFocus("", 0);
+    editorStore.updateFocus("", 0)
+    setIsFocused(false)
   }
 
   // TODO: Current implementation is deprecated
@@ -37,22 +40,18 @@ export default function Home() {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Backspace") {
       e.preventDefault();
-      const deletedInfo = changeEditorContent({
+      changeEditorContent({
         action: "delete",
-        index: 0,
+        value: "backspace",
         userBuffer: personalBuffer
       });
-      console.log("deletedInfo", deletedInfo);
-      e.currentTarget.value = "";
     } else if (e.key === "Delete") {
       e.preventDefault();
-      const deletedInfo = changeEditorContent({
+      changeEditorContent({
         action: "delete",
-        index: 1,
+        value: "delete",
         userBuffer: personalBuffer
       });
-      console.log("deletedInfo", deletedInfo);
-      e.currentTarget.value = "";
     }
   };
 
@@ -83,8 +82,8 @@ export default function Home() {
           onBlur={blur}
           className="h-0 opacity-0 overflow-hidden absolute"
         />
-        <div className="relative w-200 h-200 border overflow-y-auto">
-          <span className="inline-block w-px m-6 h-[1.2em] bg-black animate-[blink-cursor_1s_step-end_infinite]" />
+        <div onClick={focus} className="relative w-200 h-200 border overflow-y-auto">
+          {isFocused && <span className="inline-block w-px m-6 h-[1.2em] bg-black animate-[blink-cursor_1s_step-end_infinite]" />}
           <div className="bg-white absolute top-6 left-6">
             <div id="editor-container" className="w-full relative" />
           </div>

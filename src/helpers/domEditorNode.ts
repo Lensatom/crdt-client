@@ -37,12 +37,16 @@ export function createDomEditorNode(
   };
 
   const render = () => {
-    element.innerHTML = "";
-
     const dataString = editorStore.getSnapshot([orderKey]);
     const data = JSON.parse(dataString);
     const node = data[orderKey];
-    if (!node) return;
+    if (!node) {
+      element.remove();
+      element.destroy?.();
+      return;
+    }
+
+    element.innerHTML = "";
 
     const focusedNodeOrderKey = node.focusedNodeOrderKey;
     const focusedAt = node.focusedAt;
