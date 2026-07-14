@@ -14,18 +14,18 @@ export function createDomEditorNode(
 
   const getRandomColor = (key: string) => {
     const colors = [
-      "bg-red-500",
-      "bg-blue-500",
-      "bg-green-500",
-      "bg-yellow-500",
-      "bg-purple-500",
-      "bg-pink-500",
-      "bg-orange-500",
-      "bg-indigo-500",
-      "bg-teal-500",
-      "bg-cyan-500",
-      "bg-lime-500",
-      "bg-violet-500",
+      "bg-red-500/30",
+      "bg-blue-500/30",
+      "bg-green-500/30",
+      "bg-yellow-500/30",
+      "bg-purple-500/30",
+      "bg-pink-500/30",
+      "bg-orange-500/30",
+      "bg-indigo-500/30",
+      "bg-teal-500/30",
+      "bg-cyan-500/30",
+      "bg-lime-500/30",
+      "bg-violet-500/30",
     ];
     const hash = key.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
     return colors[hash % colors.length];
@@ -52,7 +52,7 @@ export function createDomEditorNode(
     const focusedAt = node.focusedAt;
 
     const keySpan = document.createElement("span");
-    keySpan.className = getRandomColor(orderKey);
+    // keySpan.className = getRandomColor(orderKey);
 
     if (node.value.length === 0) {
       const charSpan = document.createElement("span");

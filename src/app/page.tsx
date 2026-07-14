@@ -1,8 +1,12 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { io, Socket } from 'socket.io-client';
 import { useEditorWithOperations } from "../hooks/useEditorWithOperations";
 import { editorStore } from "../stores/editorStore";
+import { USER_BUFFER_STORE_KEY } from "../constants";
+
+let socket: Socket;
 
 export default function Home() {
 
@@ -11,8 +15,6 @@ export default function Home() {
   const [isFocused, setIsFocused] = useState(true);
 
   const [size, setSize] = useState(800)
-
-  const personalBuffer = "0001"
 
   const focus = () => {
     textareaRef.current?.focus()
@@ -33,11 +35,68 @@ export default function Home() {
   //   focus();
   // }
 
-  const { changeEditorContent } = useEditorWithOperations({
+
+
+
+
+
+
+
+  const [isConnected, setIsConnected] = useState(false);
+
+  const [personalBuffer, setPersonalBuffer] = useState<string | null>(null)
+
+  const broadcastOperation = (operations: {
+    orderKey: string;
+    start: number;
+    end: number;
+    value: string;
+  }[]) => {
+    const payload = {
+      userBuffer: personalBuffer,
+      operations
+    }
+    console.log("broadcast Operation", { payload })
+    socket.emit('createOperation', payload);
+  };
+
+
+  const { changeEditorContent, effectExternalChanges } = useEditorWithOperations({
     editorStore: editorStore,
     personalBuffer: personalBuffer,
+    broadcastOperation: broadcastOperation,
     focus: focus
   })
+
+  useEffect(() => {
+    socket = io('http://localhost:9000/operations');
+
+    socket.on('connect', () => {
+      setIsConnected(true);
+      const savedUserBuffer = sessionStorage.getItem(USER_BUFFER_STORE_KEY)
+      if (savedUserBuffer) {
+        setPersonalBuffer(savedUserBuffer)
+      } else {
+        socket.emit('getUserBuffer', {}, ({ userBuffer }: { userBuffer: string }) => {
+          sessionStorage.setItem(USER_BUFFER_STORE_KEY, userBuffer)
+          setPersonalBuffer(userBuffer)
+        });
+      }
+    });
+
+    socket.on('disconnect', () => {
+      setIsConnected(false);
+    });
+
+    socket.on('operationCreated', (newOp) => {
+      console.log("newOp", newOp)
+      effectExternalChanges(newOp.operations)
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Backspace") {
@@ -61,14 +120,12 @@ export default function Home() {
     const value = e.currentTarget.value;
     if (!value) return;
 
-    for (let i = 0; i < value.length; i++) {
-      const char = value[i];
-      changeEditorContent({
-        action: "add",
-        value: char,
-        userBuffer: personalBuffer
-      });
-    }
+    changeEditorContent({
+      action: "add",
+      value: value,
+      userBuffer: personalBuffer
+    });
+
 
     e.currentTarget.value = "";
   };
