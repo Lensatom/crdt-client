@@ -47,12 +47,13 @@ export function createDomEditorNode(
     }
 
     element.innerHTML = "";
+    element.title = orderKey
 
     const focusedNodeOrderKey = node.focusedNodeOrderKey;
     const focusedAt = node.focusedAt;
 
     const keySpan = document.createElement("span");
-    // keySpan.className = getRandomColor(orderKey);
+    keySpan.className = getRandomColor(orderKey);
 
     if (node.value.length === 0) {
       const charSpan = document.createElement("span");

@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { io, Socket } from 'socket.io-client';
 import { useEditorWithOperations } from "../hooks/useEditorWithOperations";
 import { editorStore } from "../stores/editorStore";
-import { USER_BUFFER_STORE_KEY } from "../constants";
 
 let socket: Socket;
 
@@ -69,19 +68,16 @@ export default function Home() {
   })
 
   useEffect(() => {
-    socket = io('http://localhost:9000/operations');
+    socket = io('https://lake-payment-troubleshooting-furnished.trycloudflare.com/operations');
 
     socket.on('connect', () => {
       setIsConnected(true);
-      const savedUserBuffer = sessionStorage.getItem(USER_BUFFER_STORE_KEY)
-      if (savedUserBuffer) {
-        setPersonalBuffer(savedUserBuffer)
-      } else {
-        socket.emit('getUserBuffer', {}, ({ userBuffer }: { userBuffer: string }) => {
-          sessionStorage.setItem(USER_BUFFER_STORE_KEY, userBuffer)
+      socket.emit(
+        'getUserBuffer',
+        {},
+        ({ userBuffer }: { userBuffer: string }) => {
           setPersonalBuffer(userBuffer)
         });
-      }
     });
 
     socket.on('disconnect', () => {
@@ -103,15 +99,13 @@ export default function Home() {
       e.preventDefault();
       changeEditorContent({
         action: "delete",
-        value: "backspace",
-        userBuffer: personalBuffer
+        value: "backspace"
       });
     } else if (e.key === "Delete") {
       e.preventDefault();
       changeEditorContent({
         action: "delete",
-        value: "delete",
-        userBuffer: personalBuffer
+        value: "delete"
       });
     }
   };
@@ -123,9 +117,7 @@ export default function Home() {
     changeEditorContent({
       action: "add",
       value: value,
-      userBuffer: personalBuffer
     });
-
 
     e.currentTarget.value = "";
   };
@@ -141,9 +133,13 @@ export default function Home() {
           onBlur={blur}
           className="h-0 opacity-0 overflow-hidden absolute"
         />
-        <div onClick={focus} style={{ width: `${size}px`, height: `${size * (2 ** 0.5)}px` }} className="relative border overflow-y-auto p-24">
+        <div
+          onClick={focus}
+          // style={{ width: `${size}px`, height: `${size * (2 ** 0.5)}px` }}
+          className="relative border overflow-y-auto p-4 lg:p-24 w-full max-w-200 h-screen max-h-200"
+        >
           {isFocused && <span className="inline-block w-px h-[1.2em] bg-black animate-[blink-cursor_1s_step-end_infinite]" />}
-          <div className="bg-white absolute top-24 left-24 right-24 text-[12] leading-8">
+          <div className="bg-white absolute top-4 left-4 right-4 lg:top-24 lg:left-24 lg:right-24 text-[12] leading-8">
             <p id="editor-container" className="w-full relative" />
           </div>
         </div>

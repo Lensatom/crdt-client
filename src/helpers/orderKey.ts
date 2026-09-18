@@ -11,12 +11,12 @@ export function generateOrderKey({
   rightOrderKey,
   personalBuffer,
 }: GenerateOrderKeyParams): string {
-  const debufferedLeftOrderKey = leftOrderKey
+  const { debufferedOrderKey: debufferedLeftOrderKey } = leftOrderKey
     ? debufferOrderKey(leftOrderKey)
-    : null;
-  const debufferedRightOrderKey = rightOrderKey
+    : {};
+  const { debufferedOrderKey: debufferedRightOrderKey } = rightOrderKey
     ? debufferOrderKey(rightOrderKey)
-    : null;
+    : {};
 
   if (!debufferedRightOrderKey) {
     if (!debufferedLeftOrderKey) {
@@ -73,11 +73,16 @@ export function generateOrderKey({
 
 export function debufferOrderKey(orderKey: string) {
   let debufferedOrderKey = "";
+
   for (let i = 0; i < orderKey.length; i++) {
     if (orderKey[i] === "0") {
       break;
     }
     debufferedOrderKey += orderKey[i];
   }
-  return debufferedOrderKey;
+
+  return {
+    debufferedOrderKey,
+    userBuffer: orderKey.slice(debufferedOrderKey.length)
+  }
 }

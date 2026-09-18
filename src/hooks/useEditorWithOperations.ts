@@ -1,5 +1,5 @@
 import { createDomEditorNode } from "../helpers/domEditorNode";
-import { generateOrderKey } from "../helpers/orderKey";
+import { debufferOrderKey, generateOrderKey } from "../helpers/orderKey";
 import { MAX_NODE_SIZE } from "../stores/editorStore";
 
 export const useEditorWithOperations = ({
@@ -25,23 +25,24 @@ export const useEditorWithOperations = ({
   }
 
   const appendNewNode = ({ currentNode, value }: any) => {
+    const rightOrderKey = editorStore.next(currentNode?.orderKey)?.orderKey ?? null
     const newOrderKey = generateOrderKey({
       leftOrderKey: currentNode?.orderKey ?? null,
-      rightOrderKey: null,
+      rightOrderKey,
       personalBuffer
     });
 
-    const newNodeEl = createDomEditorNode(newOrderKey, focus)
-    const nextNode = editorStore.next(currentNode?.orderKey)?.orderKey ?? null
-    const nextNodeEl = document.getElementById(nextNode)
+    editorStore.insert(newOrderKey, value);
 
-    if (nextNode && nextNodeEl) {
-      nextNodeEl.before(newNodeEl)
+    const newNodeEl = createDomEditorNode(newOrderKey, focus)
+    const rightNodeEl = document.getElementById(rightOrderKey)
+
+    if (rightOrderKey && rightNodeEl) {
+      rightNodeEl.before(newNodeEl)
     } else {
       document.getElementById("editor-container")?.appendChild(newNodeEl)
     }
 
-    editorStore.insert(newOrderKey, value);
     editorStore.updateFocus(newOrderKey, value.length)
 
     broadcastOperation([{
@@ -240,39 +241,38 @@ export const useEditorWithOperations = ({
   }
 
   const changeEditorContent = ({
-    action, value, userBuffer
+    action, value
   }: any) => {
     const currentNode = editorStore.nodeAtOrderKey(editorStore.focusedNodeOrderKey)
+    const { userBuffer } = debufferOrderKey(currentNode?.orderKey ?? "")
 
-    if (userBuffer === personalBuffer) {
-      if (action === "add") {
-        if (value.length > 1) {
-          appendMany({ currentNode, value })
-          return
-        }
+    if (action === "add") {
+      if (value.length > 1) {
+        appendMany({ currentNode, value })
+        return
+      }
 
-        if (!currentNode) {
+      if (!currentNode) {
+        appendNewNode({ currentNode, value })
+        return
+      }
+
+      if (editorStore.focusedAt === currentNode.value.length) {
+        if (currentNode.isFull || userBuffer !== personalBuffer) {
           appendNewNode({ currentNode, value })
           return
         }
+        appendSameNode({ currentNode, value })
+      } else {
+        addNodeBetween({ currentNode, value })
+      }
+    } else if (action === "delete") {
+      if (!currentNode) return
 
-        if (editorStore.focusedAt === currentNode.value.length) {
-          if (currentNode.isFull) {
-            appendNewNode({ currentNode, value })
-            return
-          }
-          appendSameNode({ currentNode, value })
-        } else {
-          addNodeBetween({ currentNode, value })
-        }
-      } else if (action === "delete") {
-        if (!currentNode) return
-
-        if (value === "backspace") {
-          deleteBackward({ currentNode })
-        } else if (value === "delete") {
-          deleteForward({ currentNode })
-        }
+      if (value === "backspace") {
+        deleteBackward({ currentNode })
+      } else if (value === "delete") {
+        deleteForward({ currentNode })
       }
     }
   }
@@ -291,16 +291,20 @@ export const useEditorWithOperations = ({
       const node = editorStore.nodeAtOrderKey(orderKey)
       if (type === "insert") {
         if (!node) {
+          editorStore.insert(orderKey, value)
           const newNodeEl = createDomEditorNode(orderKey, focus)
           const prevNode = editorStore.prev(orderKey)?.orderKey ?? null
+          const nextNode = editorStore.next(orderKey)?.orderKey ?? null
           const prevNodeEl = document.getElementById(prevNode)
+          const nextNodeEl = document.getElementById(nextNode)
 
           if (prevNode && prevNodeEl) {
             prevNodeEl.after(newNodeEl)
+          } else if (nextNode && nextNodeEl) {
+            nextNodeEl.before(newNodeEl)
           } else {
             document.getElementById("editor-container")?.append(newNodeEl)
           }
-          editorStore.insert(orderKey, value)
           return
         } else {
           const newValue = node.value + value
