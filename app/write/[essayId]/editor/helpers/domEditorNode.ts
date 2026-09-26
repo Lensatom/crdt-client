@@ -4,6 +4,26 @@ export interface HTMLDomEditorNodeElement extends HTMLSpanElement {
   destroy: () => void;
 }
 
+export function scrollCursorIntoView() {
+  requestAnimationFrame(() => {
+    const cursor = document.getElementById("active-cursor");
+    if (!cursor) return;
+
+    const rect = cursor.getBoundingClientRect();
+    const viewportHeight = window.innerHeight;
+    const bottomMargin = 160;
+    const topMargin = 120;
+
+    if (rect.bottom > viewportHeight - bottomMargin) {
+      const scrollNeeded = rect.bottom - (viewportHeight - bottomMargin);
+      window.scrollBy({ top: scrollNeeded, behavior: "smooth" });
+    } else if (rect.top < topMargin) {
+      const scrollNeeded = rect.top - topMargin;
+      window.scrollBy({ top: scrollNeeded, behavior: "smooth" });
+    }
+  });
+}
+
 export function createDomEditorNode(
   orderKey: string,
   focus: () => void
@@ -53,20 +73,24 @@ export function createDomEditorNode(
     const focusedAt = node.focusedAt;
 
     const keySpan = document.createElement("span");
-    keySpan.className = getRandomColor(orderKey);
+    // keySpan.className = getRandomColor(orderKey);
 
     if (node.value.length === 0) {
       const charSpan = document.createElement("span");
-      charSpan.className = "relative inline-block w-1.5 h-[1.2em] align-middle cursor-text";
+      charSpan.className = "relative inline-block w-1.5 h-12 align-top cursor-text";
       charSpan.addEventListener("click", () => updateFocus(orderKey, 0));
 
       if (focusedNodeOrderKey === orderKey && focusedAt === 0) {
         const caret = document.createElement("span");
-        caret.className = "absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]";
+        caret.id = "active-cursor";
+        caret.className = "absolute left-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
         charSpan.appendChild(caret);
       }
       keySpan.appendChild(charSpan);
     } else {
+      let currentWordSpan: HTMLSpanElement | null = null;
+      let inTrailingSpaces = false;
+
       node.value.split("").forEach((char: string, index: number) => {
         const isCaretLeft = focusedNodeOrderKey === orderKey && focusedAt === index;
         const isCaretRight =
@@ -75,21 +99,25 @@ export function createDomEditorNode(
           index === node.value.length - 1;
 
         if (char === "\n") {
+          currentWordSpan = null;
+          inTrailingSpaces = false;
+
           const newlineWrapper = document.createElement("span");
           newlineWrapper.id = `${orderKey}-${index}`;
           newlineWrapper.className = "inline";
 
           if (isCaretLeft) {
             const caretWrapper = document.createElement("span");
-            caretWrapper.className = "relative inline-block w-0 h-[1.2em] align-middle";
+            caretWrapper.className = "relative inline-block w-0 h-12 align-top";
             const caret = document.createElement("span");
-            caret.className = "absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]";
+            caret.id = "active-cursor";
+            caret.className = "absolute left-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
             caretWrapper.appendChild(caret);
             newlineWrapper.appendChild(caretWrapper);
           }
 
           const clickLeftWrapper = document.createElement("span");
-          clickLeftWrapper.className = "relative inline-block w-0 h-[1.2em] align-middle";
+          clickLeftWrapper.className = "relative inline-block w-0 h-12 align-top";
           const clickLeft = document.createElement("span");
           clickLeft.className = "absolute right-0 top-0 w-3 h-full cursor-text";
           clickLeft.addEventListener("click", (e) => {
@@ -104,15 +132,16 @@ export function createDomEditorNode(
 
           if (isCaretRight) {
             const caretWrapper = document.createElement("span");
-            caretWrapper.className = "relative inline-block w-0 h-[1.2em] align-middle";
+            caretWrapper.className = "relative inline-block w-0 h-12 align-top";
             const caret = document.createElement("span");
-            caret.className = "absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]";
+            caret.id = "active-cursor";
+            caret.className = "absolute left-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
             caretWrapper.appendChild(caret);
             newlineWrapper.appendChild(caretWrapper);
           }
 
           const clickRightWrapper = document.createElement("span");
-          clickRightWrapper.className = "relative inline-block w-0 h-[1.2em] align-middle";
+          clickRightWrapper.className = "relative inline-block w-0 h-12 align-top";
           const clickRight = document.createElement("span");
           clickRight.className = "absolute left-0 top-0 w-3 h-full cursor-text";
           clickRight.addEventListener("click", (e) => {
@@ -124,19 +153,39 @@ export function createDomEditorNode(
 
           keySpan.appendChild(newlineWrapper);
         } else {
+          const isWhitespace = char === " " || char === "\t";
+
+          if (isWhitespace) {
+            if (!currentWordSpan) {
+              currentWordSpan = document.createElement("span");
+              currentWordSpan.className = "inline-block whitespace-nowrap";
+              keySpan.appendChild(currentWordSpan);
+            }
+            inTrailingSpaces = true;
+          } else {
+            if (inTrailingSpaces || !currentWordSpan) {
+              currentWordSpan = document.createElement("span");
+              currentWordSpan.className = "inline-block whitespace-nowrap";
+              keySpan.appendChild(currentWordSpan);
+              inTrailingSpaces = false;
+            }
+          }
+
           const charSpan = document.createElement("span");
           charSpan.id = `${orderKey}-${index}`;
-          charSpan.className = "relative inline-block whitespace-pre";
+          charSpan.className = "relative inline-block whitespace-pre h-12 align-top";
           charSpan.textContent = char;
 
           if (isCaretLeft) {
             const caret = document.createElement("span");
-            caret.className = "absolute left-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]";
+            caret.id = "active-cursor";
+            caret.className = "absolute left-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
             charSpan.appendChild(caret);
           }
           if (isCaretRight) {
             const caret = document.createElement("span");
-            caret.className = "absolute right-0 top-0 w-px h-full bg-black animate-[blink-cursor_1s_step-end_infinite]";
+            caret.id = "active-cursor";
+            caret.className = "absolute right-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
             charSpan.appendChild(caret);
           }
 
@@ -156,12 +205,16 @@ export function createDomEditorNode(
           });
           charSpan.appendChild(hitRight);
 
-          keySpan.appendChild(charSpan);
+          currentWordSpan.appendChild(charSpan);
         }
       });
     }
 
     element.appendChild(keySpan);
+
+    if (focusedNodeOrderKey === orderKey) {
+      scrollCursorIntoView();
+    }
   };
 
   unsubscribe = editorStore.subscribe(render, [orderKey]);

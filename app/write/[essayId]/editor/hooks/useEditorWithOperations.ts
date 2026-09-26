@@ -9,36 +9,43 @@ export const useEditorWithOperations = ({
   focus
 }: any) => {
 
-  console.log(personalBuffer)
+  // console.log(personalBuffer)
 
-  const appendSameNode = ({ currentNode, value }: any) => {
-    editorStore.appendValue(currentNode.orderKey, value);
-    editorStore.updateFocus(currentNode.orderKey, editorStore.focusedAt + value.length);
+  const appendSameNode = ({ value }: { value: string }) => {
+    const currentNodeOrderKey = editorStore.focusedNodeOrderKey
+    const nextNodeOrderKey = editorStore.next(currentNodeOrderKey)?.orderKey ?? null
+
+    editorStore.appendValue(currentNodeOrderKey, value);
+    editorStore.updateFocus(currentNodeOrderKey, editorStore.focusedAt + value.length);
 
     broadcastOperation([{
       type: "insert",
-      orderKey: currentNode.orderKey,
+      orderKey: currentNodeOrderKey,
       start: editorStore.focusedAt - value.length,
       value: value,
+      metadata: {
+        nextNodeOrderKey
+      }
     }])
     return
   }
 
-  const appendNewNode = ({ currentNode, value }: any) => {
-    const rightOrderKey = editorStore.next(currentNode?.orderKey)?.orderKey ?? null
+  const appendNewNode = ({ value }: { value: string }) => {
+    const currentNodeOrderKey = editorStore.focusedNodeOrderKey ?? "A"
+
     const newOrderKey = generateOrderKey({
-      leftOrderKey: currentNode?.orderKey ?? null,
-      rightOrderKey,
+      leftOrderKey: currentNodeOrderKey,
+      rightOrderKey: editorStore.next(currentNodeOrderKey)?.orderKey ?? null,
       personalBuffer
     });
 
     editorStore.insert(newOrderKey, value);
 
     const newNodeEl = createDomEditorNode(newOrderKey, focus)
-    const rightNodeEl = document.getElementById(rightOrderKey)
+    const currentNodeEl = document.getElementById(currentNodeOrderKey)
 
-    if (rightOrderKey && rightNodeEl) {
-      rightNodeEl.before(newNodeEl)
+    if (currentNodeOrderKey && currentNodeEl) {
+      currentNodeEl.after(newNodeEl)
     } else {
       document.getElementById("editor-container")?.appendChild(newNodeEl)
     }
@@ -55,25 +62,31 @@ export const useEditorWithOperations = ({
     return
   }
 
-  const appendMany = ({ currentNode, value }: any) => {
+  const appendMany = ({ value }: { value: string }) => {
+    const currentNodeOrderKey = editorStore.focusedNodeOrderKey ?? "A"
+
     const nodeValue = value.slice(0, Math.min(MAX_NODE_SIZE, value.length))
+
+    const nextNodeOrderKey = editorStore.next(currentNodeOrderKey)?.orderKey ?? null
+
     const newOrderKey = generateOrderKey({
-      leftOrderKey: currentNode?.orderKey ?? null,
-      rightOrderKey: null,
+      leftOrderKey: currentNodeOrderKey ?? "A",
+      rightOrderKey: nextNodeOrderKey,
       personalBuffer
     });
 
-    const newNodeEl = createDomEditorNode(newOrderKey, focus)
-    const nextNode = editorStore.next(currentNode?.orderKey)?.orderKey ?? null
-    const nextNodeEl = document.getElementById(nextNode)
+    editorStore.insert(newOrderKey, nodeValue);
 
-    if (nextNode && nextNodeEl) {
-      nextNodeEl.before(newNodeEl)
+    const newNodeEl = createDomEditorNode(newOrderKey, focus)
+    const currentNodeEl = document.getElementById(currentNodeOrderKey)
+
+    if (currentNodeEl) {
+      currentNodeEl.after(newNodeEl)
     } else {
       document.getElementById("editor-container")?.appendChild(newNodeEl)
     }
 
-    editorStore.insert(newOrderKey, nodeValue);
+    editorStore.updateFocus(newOrderKey, nodeValue.length)
 
     broadcastOperation([{
       type: "insert",
@@ -83,20 +96,97 @@ export const useEditorWithOperations = ({
     }])
 
     if (value.length > MAX_NODE_SIZE) {
-      appendMany({ currentNode: { orderKey: newOrderKey }, value: value.slice(MAX_NODE_SIZE) })
+      appendMany({ value: value.slice(MAX_NODE_SIZE) })
       return
     }
-
-    editorStore.updateFocus(newOrderKey, nodeValue.length)
 
     return
   }
 
-  const addNodeBetween = ({ currentNode, value }: any) => {
-    const rightNode = editorStore.next(editorStore.focusedNodeOrderKey)
+  const prependNewNode = ({ value }: { value: string }) => {
+    const currentNodeOrderKey = editorStore.focusedNodeOrderKey
+    if (!currentNodeOrderKey) return
+
+    const newOrderKey = generateOrderKey({
+      leftOrderKey: editorStore.prev(currentNodeOrderKey)?.orderKey ?? "A",
+      rightOrderKey: currentNodeOrderKey,
+      personalBuffer
+    });
+
+    editorStore.insert(newOrderKey, value);
+
+    const newNodeEl = createDomEditorNode(newOrderKey, focus)
+    const currentNodeEl = document.getElementById(currentNodeOrderKey)
+
+    if (currentNodeOrderKey && currentNodeEl) {
+      currentNodeEl.before(newNodeEl)
+    } else {
+      document.getElementById("editor-container")?.prepend(newNodeEl)
+    }
+
+    editorStore.updateFocus(newOrderKey, value.length)
+
+    broadcastOperation([{
+      type: "insert",
+      orderKey: newOrderKey,
+      start: 0,
+      value: value
+    }])
+
+    return
+  }
+
+  const prependMany = ({ value }: { value: string }) => {
+    const currentNodeOrderKey = editorStore.focusedNodeOrderKey
+    if (!currentNodeOrderKey) return
+
+    const nodeValue = value.slice(0, Math.min(MAX_NODE_SIZE, value.length))
+
+    const prevNodeOrderKey = editorStore.prev(currentNodeOrderKey)?.orderKey ?? "A"
+
+    const newOrderKey = generateOrderKey({
+      leftOrderKey: prevNodeOrderKey,
+      rightOrderKey: currentNodeOrderKey,
+      personalBuffer
+    });
+
+    editorStore.insert(newOrderKey, nodeValue);
+
+    const newNodeEl = createDomEditorNode(newOrderKey, focus)
+    const currentNodeEl = document.getElementById(currentNodeOrderKey)
+
+    if (currentNodeEl) {
+      currentNodeEl.before(newNodeEl)
+    } else {
+      document.getElementById("editor-container")?.prepend(newNodeEl)
+    }
+
+    editorStore.updateFocus(newOrderKey, nodeValue.length)
+
+    broadcastOperation([{
+      type: "insert",
+      orderKey: newOrderKey,
+      start: 0,
+      value: nodeValue
+    }])
+
+    if (value.length > MAX_NODE_SIZE) {
+      appendMany({ value: value.slice(MAX_NODE_SIZE) })
+      return
+    }
+
+    return
+  }
+
+  const addNodeBetween = ({ value }: { value: string }) => {
+    const currentNodeOrderKey = editorStore.focusedNodeOrderKey
+    const currentNode = editorStore.nodeAtOrderKey(currentNodeOrderKey)
+    if (!currentNode) return
+
+    const rightNode = editorStore.next(currentNodeOrderKey)
 
     const firstOrderKeyBetween = generateOrderKey({
-      leftOrderKey: editorStore.focusedNodeOrderKey,
+      leftOrderKey: currentNodeOrderKey,
       rightOrderKey: rightNode?.orderKey,
       personalBuffer
     })
@@ -143,9 +233,14 @@ export const useEditorWithOperations = ({
     return
   }
 
-  const deleteBackward = ({ currentNode }: any) => {
-    const rightNode = editorStore.next(editorStore.focusedNodeOrderKey)
-    const leftNode = editorStore.prev(editorStore.focusedNodeOrderKey)
+
+  const deleteBackward = () => {
+    const currentNodeOrderKey = editorStore.focusedNodeOrderKey
+    const currentNode = editorStore.nodeAtOrderKey(currentNodeOrderKey)
+    if (!currentNode) return
+
+    const rightNode = editorStore.next(currentNodeOrderKey)
+    const leftNode = editorStore.prev(currentNodeOrderKey)
 
     const secondOrderKey = generateOrderKey({
       leftOrderKey: currentNode.orderKey,
@@ -191,9 +286,14 @@ export const useEditorWithOperations = ({
     ])
   }
 
-  const deleteForward = ({ currentNode }: any) => {
-    const rightNode = editorStore.next(editorStore.focusedNodeOrderKey)
-    const leftNode = editorStore.prev(editorStore.focusedNodeOrderKey)
+
+  const deleteForward = () => {
+    const currentNodeOrderKey = editorStore.focusedNodeOrderKey
+    const currentNode = editorStore.nodeAtOrderKey(currentNodeOrderKey)
+    if (!currentNode) return
+
+    const rightNode = editorStore.next(currentNodeOrderKey)
+    const leftNode = editorStore.prev(currentNodeOrderKey)
 
     const secondOrderKey = generateOrderKey({
       leftOrderKey: currentNode.orderKey,
@@ -240,39 +340,43 @@ export const useEditorWithOperations = ({
     ])
   }
 
+
   const changeEditorContent = ({
     action, value
-  }: any) => {
+  }: { action: "add" | "delete", value: string }) => {
     const currentNode = editorStore.nodeAtOrderKey(editorStore.focusedNodeOrderKey)
-    const { userBuffer } = debufferOrderKey(currentNode?.orderKey ?? "")
 
     if (action === "add") {
-      if (value.length > 1) {
-        appendMany({ currentNode, value })
-        return
-      }
-
-      if (!currentNode) {
-        appendNewNode({ currentNode, value })
-        return
-      }
-
-      if (editorStore.focusedAt === currentNode.value.length) {
-        if (currentNode.isFull || userBuffer !== personalBuffer) {
-          appendNewNode({ currentNode, value })
-          return
+      if (editorStore.root === null) {
+        if (value.length > 1) {
+          appendMany({ value })
+        } else {
+          appendNewNode({ value })
         }
-        appendSameNode({ currentNode, value })
+      } else if (editorStore.focusedAt === 0 && currentNode?.value.length > 0) {
+        if (value.length > 1) {
+          prependMany({ value })
+        } else {
+          prependNewNode({ value })
+        }
+      } else if (editorStore.focusedAt === currentNode?.value.length) {
+        if (value.length > 1) {
+          appendMany({ value })
+        } else if (currentNode.isFull) {
+          appendNewNode({ value })
+        } else {
+          appendSameNode({ value })
+        }
       } else {
-        addNodeBetween({ currentNode, value })
+        addNodeBetween({ value })
       }
     } else if (action === "delete") {
       if (!currentNode) return
 
       if (value === "backspace") {
-        deleteBackward({ currentNode })
+        deleteBackward()
       } else if (value === "delete") {
-        deleteForward({ currentNode })
+        deleteForward()
       }
     }
   }
@@ -286,10 +390,13 @@ export const useEditorWithOperations = ({
     metadata?: Record<string, unknown>
   }
   const effectExternalChanges = (operations: EffectExternalChangesArg[]) => {
-    console.log({ operations })
+    // console.log({ operations })
     operations.forEach(({ userBuffer, type, orderKey, start, value, metadata }) => {
       const node = editorStore.nodeAtOrderKey(orderKey)
       if (type === "insert") {
+        if (editorStore.root === null) {
+          editorStore.updateFocus(orderKey, 0)
+        }
         if (!node) {
           editorStore.insert(orderKey, value)
           const newNodeEl = createDomEditorNode(orderKey, focus)
@@ -307,15 +414,31 @@ export const useEditorWithOperations = ({
           }
           return
         } else {
-          const newValue = node.value + value
-          editorStore.updateValue(orderKey, newValue)
+          if (start > node.value.length) {
+            const firstOrderKeyBetween = generateOrderKey({
+              leftOrderKey: orderKey,
+              rightOrderKey: metadata?.rightNodeOrderKey as string,
+              personalBuffer
+            })
+            const secondOrderKeyBetween = generateOrderKey({
+              leftOrderKey: firstOrderKeyBetween,
+              rightOrderKey: metadata?.rightNodeOrderKey as string,
+              personalBuffer
+            })
+            const secondOrderKeyBetweenNode = editorStore.nodeAtOrderKey(secondOrderKeyBetween)
+            const newValue = secondOrderKeyBetweenNode?.value + value
+            editorStore.updateValue(secondOrderKeyBetween, newValue)
+          } else {
+            const newValue = node.value + value
+            editorStore.updateValue(orderKey, newValue)
+          }
         }
       } else if (type === "insert-between") {
-        const currentNode = editorStore.nodeAtOrderKey(orderKey)
-        if (!currentNode || !metadata) return
+        const nodeToAdd = editorStore.nodeAtOrderKey(orderKey)
+        if (!nodeToAdd || !metadata) return
 
-        const valueBeforeEditPoint = currentNode.value.slice(0, start)
-        const valueAfterEditPoint = currentNode.value.slice(start, currentNode.value.length)
+        const valueBeforeEditPoint = nodeToAdd.value.slice(0, start)
+        const valueAfterEditPoint = nodeToAdd.value.slice(start, nodeToAdd.value.length)
 
         const firstNode = createDomEditorNode(metadata.firstNodeOrderKey as string, focus)
         const secondNode = createDomEditorNode(metadata.secondNodeOrderKey as string, focus)
@@ -329,6 +452,12 @@ export const useEditorWithOperations = ({
         editorStore.updateValue(orderKey, valueBeforeEditPoint)
         editorStore.insert(metadata.firstNodeOrderKey, value)
         editorStore.insert(metadata.secondNodeOrderKey, valueAfterEditPoint)
+
+
+        if (editorStore.focusedNodeOrderKey === orderKey && editorStore.focusedAt > start) {
+          editorStore.updateFocus(metadata.secondNodeOrderKey as string, editorStore.focusedAt - start)
+          console.log(editorStore.focusedNodeOrderKey, editorStore.focusedAt)
+        }
       } else if (type === "delete") {
         const startPoint = Math.min(start, metadata?.end as number)
         const endPoint = Math.max(start, metadata?.end as number)

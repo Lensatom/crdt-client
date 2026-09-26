@@ -1,11 +1,15 @@
 import type { NextConfig } from "next";
 
-module.exports = {
-  allowedDevOrigins: ['ranks-mtv-until-nest.trycloudflare.com'],
-}
-
 const nextConfig: NextConfig = {
-  /* config options here */
+  allowedDevOrigins: ['confirmed-map-offering-facilities.trycloudflare.com'],
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+      },
+    ],
+  },
 };
 
 export default nextConfig;
