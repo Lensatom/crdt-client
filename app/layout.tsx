@@ -19,14 +19,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${nunito.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col items-center">
-        <div className="mt-28">
-          {children}
-        </div>
+    <html lang="en" className={`${nunito.variable} h-full antialiased`}>
+      <body>
+        {children}
       </body>
     </html>
   );
