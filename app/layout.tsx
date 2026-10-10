@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
-import Link from "next/link";
-import { FiBell } from "react-icons/fi";
-import { Header } from "./_components";
 
 const nunito = Nunito({
   subsets: ["latin"],
@@ -27,7 +24,6 @@ export default function RootLayout({
       className={`${nunito.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col items-center">
-        <Header />
         <div className="mt-28">
           {children}
         </div>

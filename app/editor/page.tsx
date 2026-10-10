@@ -15,7 +15,19 @@ export default function Home() {
   const [isFocused, setIsFocused] = useState(true);
   const [lineCount, setLineCount] = useState(25);
 
-  const [size, setSize] = useState(800)
+  const givenString = "In Greek and Roman mythology, Odysseus, also known by the Latin variant Ulysses, is a legendary Greek king of Ithaca and the hero of Homer's epic poem, the Odyssey. Odysseus also plays a key role in Homer's Iliad and other works in that same epic cycle."
+  const [givenWordsObject, setGivenWordsObject] = useState<{ [key: string]: number }>({});
+  const [writtenString, setWrittenString] = useState<string | null>(null);
+  const [detectedWords, setDetectedWords] = useState<{ word: string, index: number }[]>([]);
+
+  useEffect(() => {
+    const wordsObject: { [key: string]: number } = {}
+    givenString.split(" ").forEach((word) => {
+      wordsObject[word] = (wordsObject[word] || 0) + 1
+    })
+    console.log(wordsObject)
+    setGivenWordsObject(wordsObject)
+  }, [givenString])
 
   const focus = () => {
     textareaRef.current?.focus({ preventScroll: true });
@@ -46,6 +58,23 @@ export default function Home() {
   const [isConnected, setIsConnected] = useState(false);
 
   const [personalBuffer, setPersonalBuffer] = useState<string | null>(null)
+
+  useEffect(() => {
+    let newGivenObject = givenWordsObject
+    let newDetectedWords: { word: string, index: number }[] = []
+
+    writtenString?.split(" ").forEach((word, index) => {
+      if (givenWordsObject[word.trim()] && givenWordsObject[word.trim()] > 0) {
+        newDetectedWords.push({ word: word.trim(), index })
+        newGivenObject = { ...newGivenObject, [word]: newGivenObject[word] - 1 }
+      }
+    })
+
+    console.log(newDetectedWords)
+    console.log("wordObject", newGivenObject)
+    setDetectedWords(newDetectedWords)
+    // setGivenWordsObject(newGivenObject)
+  }, [writtenString])
 
   const broadcastOperation = (operations: {
     orderKey: string;
@@ -141,15 +170,31 @@ export default function Home() {
       value: value,
     });
 
+    const editor = document.getElementById("editor-container");
+    setWrittenString(editor?.textContent ?? null)
+
     e.currentTarget.value = "";
     scrollCursorIntoView();
   };
 
   return (
     <>
-      <main className="flex flex-col items-center">
-        <section className="relative w-200">
-          <div className="w-full">
+      <main className="flex px-12">
+        <section className="w-1/2 border-b border-gray-200 pb-6 px-4">
+          <p className="w-full">
+            {givenString.split(" ").map((word, index) => (
+              <span
+                key={index}
+                className={`${detectedWords.find((det) => det.word === word && det.index === index) ? "text-green-500" : detectedWords.find((det) => det.word === word && det.index !== index) ? "text-orange-500" : "text-gray-500"}`}
+              >
+                {word}{" "}
+              </span>
+            ))}
+          </p>
+        </section>
+
+        <section className="relative w-1/2">
+          <div className="w-full -mt-2.5">
             {Array.from({ length: lineCount }).map((_, index) => (
               <div key={index} className="w-full border-b border-gray-400/50 h-12" />
             ))}
@@ -159,7 +204,7 @@ export default function Home() {
               className="relative w-full h-full"
               onClick={focus}
             >
-              <div className="absolute top-0 left-0 w-full text-lg leading-12 mt-2.5 px-4">
+              <div className="absolute top-0 left-0 w-full text-lg leading-12 px-4">
                 <p
                   id="editor-container"
                   className={`w-full relative min-h-12 ${isFocused
