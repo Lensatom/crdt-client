@@ -1,14 +1,40 @@
 "use client";
 
+import axios from "axios";
 import React, { useEffect, useRef, useState } from "react";
 import { io, Socket } from 'socket.io-client';
-import { scrollCursorIntoView } from "./helpers/domEditorNode";
-import { useEditorWithOperations } from "./hooks/useEditorWithOperations";
-import { editorStore } from "./stores/editorStore";
+import { createDomEditorNode, scrollCursorIntoView } from "./helpers/domEditorNode";
+import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation, useEditorWithOperations } from "./hooks/useEditorWithOperations";
+import { EditorStore, editorStore } from "./stores/editorStore";
 
 let socket: Socket;
 
 export default function Home() {
+
+  useEffect(() => {
+    (async () => {
+      const response = await axios.get("http://localhost:4000/document/public")
+      const nodes = response.data
+      populateInitialNodes(nodes)
+    })()
+  }, [])
+
+  const populateInitialNodes = async (nodes: { orderKey: string, content: string }[], index: number = 0) => {
+    if (index === nodes.length) return
+
+    editorStore.insert(nodes[index].orderKey, nodes[index].content);
+
+    const newNodeEl = createDomEditorNode(nodes[index].orderKey, focus)
+
+    if (index > 0) {
+      const prevNodeEl = document.getElementById(nodes[index - 1].orderKey)
+      prevNodeEl?.after(newNodeEl)
+    } else {
+      document.getElementById("editor-container")?.appendChild(newNodeEl)
+    }
+
+    populateInitialNodes(nodes, index + 1)
+  }
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -24,33 +50,15 @@ export default function Home() {
     setIsFocused(false)
   }
 
-  // TODO: Current implementation is deprecated
-  // const focusAtEnd = () => {
-  //   const lastOrderKey = orderKeysInOrder[orderKeysInOrder.length - 1];
-  //   const node = editorStore.nodeAtOrderKey(lastOrderKey);
-  //   if (node) {
-  //     editorStore.updateFocus(lastOrderKey, node.value.length);
-  //   }
-  //   focus();
-  // }
-
-
-
-
-
-
-
-
   const [isConnected, setIsConnected] = useState(false);
 
-  const [personalBuffer, setPersonalBuffer] = useState<string | null>(null)
+  const [personalBuffer, setPersonalBuffer] = useState<string>("0000")
 
-  const broadcastOperation = (operations: {
-    orderKey: string;
-    start: number;
-    end: number;
-    value: string;
-  }[]) => {
+  const broadcastOperation = (operations: (
+    IInsertOperation |
+    IInsertBetweenOperation |
+    IDeleteOperation
+  )[]) => {
     const payload = {
       userBuffer: personalBuffer,
       operations

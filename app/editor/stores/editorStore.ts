@@ -30,13 +30,13 @@ class EditorNode implements IEditorNode {
   }
 }
 
-class EditorStore {
+export class EditorStore {
   root: IEditorNode | null = null;
 
   private listeners: Record<string, (() => void)[]> = {};
 
-  private focusedNodeOrderKey: string | null = null;
-  private focusedAt: number = -1;
+  focusedNodeOrderKey: string | null = null;
+  focusedAt: number = -1;
 
   getSnapshot(orderKeys: string[]): string {
     const docs: Record<
