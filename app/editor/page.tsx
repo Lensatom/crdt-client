@@ -15,26 +15,21 @@ export default function Home() {
     (async () => {
       const response = await axios.get("http://localhost:4000/document/public")
       const nodes = response.data
-      populateInitialNodes(nodes)
+
+      for (let index = 0; index < nodes.length; index++) {
+        if (!nodes[index].content) continue
+
+        editorStore.insert(nodes[index].orderKey, nodes[index].content);
+        const newNodeEl = createDomEditorNode(nodes[index].orderKey, focus)
+        if (index > 0 && nodes[index - 1].content) {
+          const prevNodeEl = document.getElementById(nodes[index - 1].orderKey)
+          prevNodeEl?.after(newNodeEl)
+        } else {
+          document.getElementById("editor-container")?.appendChild(newNodeEl)
+        }
+      }
     })()
   }, [])
-
-  const populateInitialNodes = async (nodes: { orderKey: string, content: string }[], index: number = 0) => {
-    if (index === nodes.length) return
-
-    editorStore.insert(nodes[index].orderKey, nodes[index].content);
-
-    const newNodeEl = createDomEditorNode(nodes[index].orderKey, focus)
-
-    if (index > 0) {
-      const prevNodeEl = document.getElementById(nodes[index - 1].orderKey)
-      prevNodeEl?.after(newNodeEl)
-    } else {
-      document.getElementById("editor-container")?.appendChild(newNodeEl)
-    }
-
-    populateInitialNodes(nodes, index + 1)
-  }
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
