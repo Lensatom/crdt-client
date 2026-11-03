@@ -95,7 +95,9 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    socket = io('http://localhost:4000/operations');
+    socket = io('http://localhost:4000/operations', {
+      auth: { documentId: "public" }
+    });
 
     socket.on('connect', () => {
       setIsConnected(true);
