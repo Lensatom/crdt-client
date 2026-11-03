@@ -360,6 +360,13 @@ export class EditorStore {
 
     return parent;
   }
+
+  clear() {
+    this.root = null;
+    this.focusedNodeOrderKey = "";
+    this.focusedAt = 0;
+    this.listeners = {};
+  }
 }
 
 export const editorStore = new EditorStore()

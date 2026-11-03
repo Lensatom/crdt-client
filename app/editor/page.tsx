@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { io, Socket } from 'socket.io-client';
 import { createDomEditorNode, scrollCursorIntoView } from "./helpers/domEditorNode";
 import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation, useEditorWithOperations } from "./hooks/useEditorWithOperations";
-import { EditorStore, editorStore } from "./stores/editorStore";
+import { editorStore } from "./stores/editorStore";
 
 let socket: Socket;
 
@@ -13,20 +13,27 @@ export default function Home() {
 
   useEffect(() => {
     (async () => {
-      const response = await axios.get("http://localhost:4000/document/public")
-      const nodes = response.data
+      try {
+        const response = await axios.get("http://localhost:4000/document/public")
+        const nodes = response.data
 
-      for (let index = 0; index < nodes.length; index++) {
-        if (!nodes[index].content) continue
+        document.getElementById("editor-container")!.innerHTML = ""
+        editorStore.clear()
 
-        editorStore.insert(nodes[index].orderKey, nodes[index].content);
-        const newNodeEl = createDomEditorNode(nodes[index].orderKey, focus)
-        if (index > 0 && nodes[index - 1].content) {
-          const prevNodeEl = document.getElementById(nodes[index - 1].orderKey)
-          prevNodeEl?.after(newNodeEl)
-        } else {
-          document.getElementById("editor-container")?.appendChild(newNodeEl)
+        for (let index = 0; index < nodes.length; index++) {
+          if (!nodes[index].content) continue
+
+          editorStore.insert(nodes[index].orderKey, nodes[index].content);
+          const newNodeEl = createDomEditorNode(nodes[index].orderKey, focus)
+          if (index > 0 && nodes[index - 1].content) {
+            const prevNodeEl = document.getElementById(nodes[index - 1].orderKey)
+            prevNodeEl?.after(newNodeEl)
+          } else {
+            document.getElementById("editor-container")?.appendChild(newNodeEl)
+          }
         }
+      } catch (error) {
+        console.log(error)
       }
     })()
   }, [])
@@ -61,7 +68,6 @@ export default function Home() {
     console.log("sent", { payload })
     socket.emit('createOperation', payload);
   };
-
 
   const { changeEditorContent, effectExternalChanges } = useEditorWithOperations({
     editorStore: editorStore,
@@ -141,9 +147,6 @@ export default function Home() {
       action: "add",
       value: value,
     });
-
-    // const editor = document.getElementById("editor-container");
-    // setWrittenString(editor?.textContent ?? null)
 
     e.currentTarget.value = "";
     scrollCursorIntoView();
