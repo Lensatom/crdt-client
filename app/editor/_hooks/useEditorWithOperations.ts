@@ -1,6 +1,6 @@
-import { createDomEditorNode } from "../helpers/domEditorNode";
-import { debufferOrderKey, generateOrderKey } from "../helpers/orderKey";
-import { EditorStore, MAX_NODE_SIZE } from "../stores/editorStore";
+import { createDomEditorNode } from "../_helpers/domEditorNode";
+import { debufferOrderKey, generateOrderKey } from "../_helpers/orderKey";
+import { EditorStore, MAX_NODE_SIZE } from "../_stores/editorStore";
 
 export interface IInsertOperation {
   type: "insert";

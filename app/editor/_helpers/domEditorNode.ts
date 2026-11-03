@@ -1,4 +1,4 @@
-import { editorStore } from "../stores/editorStore";
+import { editorStore } from "../_stores/editorStore";
 
 export interface HTMLDomEditorNodeElement extends HTMLSpanElement {
   destroy: () => void;

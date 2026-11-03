@@ -3,9 +3,9 @@
 import axios from "axios";
 import React, { useEffect, useRef, useState } from "react";
 import { io, Socket } from 'socket.io-client';
-import { createDomEditorNode, scrollCursorIntoView } from "./helpers/domEditorNode";
-import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation, useEditorWithOperations } from "./hooks/useEditorWithOperations";
-import { editorStore } from "./stores/editorStore";
+import { createDomEditorNode, scrollCursorIntoView } from "./_helpers/domEditorNode";
+import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation, useEditorWithOperations } from "./_hooks/useEditorWithOperations";
+import { editorStore } from "./_stores/editorStore";
 
 let socket: Socket;
 
