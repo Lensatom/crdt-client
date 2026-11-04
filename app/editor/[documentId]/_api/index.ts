@@ -28,6 +28,9 @@ export const useUpdateDocument = ({ id }: { id: string }) => {
   const queryClient = useQueryClient()
 
   return useMutation({
+    // Run saves for the same notebook one after another, so a slow
+    // request can't finish last and overwrite a newer name.
+    scope: { id: `update-document-${id}` },
     mutationFn: async (payload: { name: string }) => {
       const response = await api.patch<IDocument>(`/documents/${id}`, payload)
       return response.data
