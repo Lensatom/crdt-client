@@ -3,6 +3,7 @@
 import React, { use, useEffect, useRef, useState } from "react";
 import { io, Socket } from 'socket.io-client';
 import { useGetDocumentById, useGetDocumentNodes } from "./_api";
+import { NotebookHeader } from "./_components/notebook-header";
 import { createDomEditorNode, scrollCursorIntoView } from "./_helpers/domEditorNode";
 import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation, useEditorWithOperations } from "./_hooks/useEditorWithOperations";
 import { editorStore } from "./_stores/editorStore";
@@ -12,15 +13,14 @@ let socket: Socket;
 export default function Home({ params }: { params: Promise<{ documentId: string }> }) {
   const { documentId } = use(params);
 
-  const { data: document, isLoading: documentLoading } = useGetDocumentById({ id: documentId })
+  const { data: notebook, isLoading: notebookLoading } = useGetDocumentById({ id: documentId })
   const { data: nodes, isLoading: nodesLoading } = useGetDocumentNodes({ id: documentId })
 
   useEffect(() => {
     if (!nodes) return
 
-    if (document) {
-      document.getElementById("editor-container")!.innerHTML = ""
-    }
+    const editorContainer = document.getElementById("editor-container")
+    if (editorContainer) editorContainer.innerHTML = ""
     editorStore.clear()
 
     for (let index = 0; index < nodes.length; index++) {
@@ -76,7 +76,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
   })
 
   useEffect(() => {
-    const editor = document?.getElementById("editor-container");
+    const editor = document.getElementById("editor-container");
     if (!editor) return;
 
     const updateLines = () => {
@@ -155,7 +155,16 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
   return (
     <>
-      <main className="flex w-full px-12 justify-center py-20">
+      <main className="flex w-full flex-col items-center px-12 py-20">
+        <div className="mb-8 w-[60%]">
+          <NotebookHeader
+            notebookId={documentId}
+            name={notebook?.name}
+            isLoading={notebookLoading}
+            onDone={focus}
+          />
+        </div>
+
         <section className="relative w-[60%]">
           <div className="w-full -mt-2.5">
             {Array.from({ length: lineCount }).map((_, index) => (

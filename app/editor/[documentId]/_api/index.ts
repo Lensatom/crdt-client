@@ -1,11 +1,12 @@
 import { api } from "@/app/_config/axios"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { IDocument } from "../../_api"
 
 export const useGetDocumentById = ({ id }: { id: string }) => {
   const documents = useQuery({
     queryKey: ["documents", id],
     queryFn: async () => {
-      const response = await api.get(`/documents/${id}`)
+      const response = await api.get<IDocument>(`/documents/${id}`)
       return response.data
     }
   })
@@ -21,4 +22,33 @@ export const useGetDocumentNodes = ({ id }: { id: string }) => {
     }
   })
   return documents
+}
+
+export const useUpdateDocument = ({ id }: { id: string }) => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (payload: { name: string }) => {
+      const response = await api.patch<IDocument>(`/documents/${id}`, payload)
+      return response.data
+    },
+    // Show the new name straight away, and roll back if the request fails.
+    onMutate: async (payload) => {
+      await queryClient.cancelQueries({ queryKey: ["documents", id], exact: true })
+      const previous = queryClient.getQueryData<IDocument>(["documents", id])
+      if (previous) {
+        queryClient.setQueryData<IDocument>(["documents", id], { ...previous, ...payload })
+      }
+      return { previous }
+    },
+    onError: (_error, _payload, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["documents", id], context.previous)
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["documents", id], exact: true })
+      queryClient.invalidateQueries({ queryKey: ["documents"], exact: true })
+    }
+  })
 }
