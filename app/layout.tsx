@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
+import { QueryProvider } from "./_config/query";
 
 const nunito = Nunito({
   subsets: ["latin"],
@@ -21,7 +22,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${nunito.variable} h-full antialiased`}>
       <body>
-        {children}
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );

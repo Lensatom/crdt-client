@@ -1,190 +1,90 @@
 "use client";
 
-import axios from "axios";
-import React, { useEffect, useRef, useState } from "react";
-import { io, Socket } from 'socket.io-client';
-import { createDomEditorNode, scrollCursorIntoView } from "./_helpers/domEditorNode";
-import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation, useEditorWithOperations } from "./_hooks/useEditorWithOperations";
-import { editorStore } from "./_stores/editorStore";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCreateDocument, useGetDocuments } from "./_api";
 
-let socket: Socket;
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 
-export default function Home() {
+export default function Documents() {
+  const router = useRouter();
+  const { data: documents, isLoading, isError } = useGetDocuments();
+  const createDocument = useCreateDocument();
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const response = await axios.get("http://localhost:4000/document/public")
-        const nodes = response.data
-
-        document.getElementById("editor-container")!.innerHTML = ""
-        editorStore.clear()
-
-        for (let index = 0; index < nodes.length; index++) {
-          if (!nodes[index].content) continue
-
-          editorStore.insert(nodes[index].orderKey, nodes[index].content);
-          const newNodeEl = createDomEditorNode(nodes[index].orderKey, focus)
-          if (index > 0 && nodes[index - 1].content) {
-            const prevNodeEl = document.getElementById(nodes[index - 1].orderKey)
-            prevNodeEl?.after(newNodeEl)
-          } else {
-            document.getElementById("editor-container")?.appendChild(newNodeEl)
-          }
-        }
-      } catch (error) {
-        console.log(error)
-      }
-    })()
-  }, [])
-
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  const [isFocused, setIsFocused] = useState(true);
-  const [lineCount, setLineCount] = useState(25);
-
-  const focus = () => {
-    textareaRef.current?.focus({ preventScroll: true });
-    setIsFocused(true);
-  };
-  const blur = () => {
-    editorStore.updateFocus("", 0)
-    setIsFocused(false)
-  }
-
-  const [isConnected, setIsConnected] = useState(false);
-
-  const [personalBuffer, setPersonalBuffer] = useState<string>("0000")
-
-  const broadcastOperation = (operations: (
-    IInsertOperation |
-    IInsertBetweenOperation |
-    IDeleteOperation
-  )[]) => {
-    const payload = {
-      userBuffer: personalBuffer,
-      operations
-    }
-    console.log("sent", { payload })
-    socket.emit('createOperation', payload);
-  };
-
-  const { changeEditorContent, effectExternalChanges } = useEditorWithOperations({
-    editorStore: editorStore,
-    personalBuffer: personalBuffer,
-    broadcastOperation: broadcastOperation,
-    focus: focus
-  })
-
-  useEffect(() => {
-    const editor = document.getElementById("editor-container");
-    if (!editor) return;
-
-    const updateLines = () => {
-      const height = editor.offsetHeight;
-      const textLines = Math.ceil(height / 48);
-      setLineCount((prev) => Math.max(prev, Math.max(25, textLines + 15)));
-    };
-
-    updateLines();
-
-    const observer = new ResizeObserver(updateLines);
-    observer.observe(editor);
-
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    socket = io('http://localhost:4000/operations', {
-      auth: { documentId: "public" }
-    });
-
-    socket.on('connect', () => {
-      setIsConnected(true);
-      socket.emit(
-        'getUserBuffer',
-        {},
-        ({ userBuffer }: { userBuffer: string }) => {
-          setPersonalBuffer(userBuffer)
-        });
-    });
-
-    socket.on('disconnect', () => {
-      setIsConnected(false);
-    });
-
-    socket.on('operationCreated', (newOp) => {
-      console.log("received", newOp)
-      effectExternalChanges(newOp.operations)
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Backspace") {
-      e.preventDefault();
-      changeEditorContent({
-        action: "delete",
-        value: "backspace"
-      });
-      scrollCursorIntoView();
-    } else if (e.key === "Delete") {
-      e.preventDefault();
-      changeEditorContent({
-        action: "delete",
-        value: "delete"
-      });
-      scrollCursorIntoView();
-    }
-  };
-
-  const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
-    const value = e.currentTarget.value;
-    if (!value) return;
-
-    changeEditorContent({
-      action: "add",
-      value: value,
-    });
-
-    e.currentTarget.value = "";
-    scrollCursorIntoView();
+  const handleCreate = () => {
+    createDocument.mutate(
+      { name: "Untitled" },
+      { onSuccess: (document) => router.push(`/editor/${document.id}`) }
+    );
   };
 
   return (
-    <>
-      <main className="flex w-full px-12 justify-center py-20">
-        <section className="relative w-[60%]">
-          <div className="w-full -mt-2.5">
-            {Array.from({ length: lineCount }).map((_, index) => (
-              <div key={index} className="w-full border-b border-gray-400/50 h-12" />
-            ))}
+    <main className="min-h-screen w-full bg-white px-6 py-16 text-black sm:px-12">
+      <div className="mx-auto max-w-6xl">
+        <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-widest">
+              Collaborative Editor
+            </p>
+            <h1 className="mt-3 text-4xl font-extrabold">Documents</h1>
           </div>
 
-          <div className="absolute top-0 w-full h-full">
-            <div className="relative w-full h-full" onClick={focus}>
-              <div className="absolute top-0 left-0 w-full text-lg leading-12 px-4">
-                <p
-                  id="editor-container"
-                  className={`w-full relative min-h-12 ${isFocused && "empty:after:absolute empty:after:left-0 empty:after:bottom-4 empty:after:w-px empty:after:h-5 empty:after:bg-black empty:after:animate-[blink-cursor_1s_step-end_infinite]"}`}
-                />
-              </div>
+          <button
+            type="button"
+            onClick={handleCreate}
+            disabled={createDocument.isPending}
+            className="border border-black bg-black px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {createDocument.isPending ? "Creating..." : "Create document"}
+          </button>
+        </header>
+
+        {createDocument.isError && (
+          <p className="mt-6 text-sm text-red-600">
+            Couldn&apos;t create the document. Please try again.
+          </p>
+        )}
+
+        <section className="mt-12">
+          {isLoading ? (
+            <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <li key={index} className="h-40 animate-pulse border border-gray-200 bg-gray-100" />
+              ))}
+            </ul>
+          ) : isError ? (
+            <p className="text-gray-600">Couldn&apos;t load documents. Please refresh the page.</p>
+          ) : !documents?.length ? (
+            <div className="border border-dashed border-gray-400 px-6 py-16 text-center">
+              <p className="text-lg font-semibold">No documents yet</p>
+              <p className="mt-2 text-gray-600">Create one to start writing.</p>
             </div>
-          </div>
+          ) : (
+            <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {documents.map((document) => (
+                <li key={document.id}>
+                  <Link
+                    href={`/editor/${document.id}`}
+                    className="flex h-40 flex-col justify-between border border-black p-5 transition-colors hover:bg-black hover:text-white"
+                  >
+                    <h2 className="line-clamp-2 text-lg font-bold break-words">
+                      {document.name}
+                    </h2>
+                    <p className="text-sm opacity-70">
+                      Updated {formatDate(document.updatedAt)}
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-      </main>
-
-      <textarea
-        ref={textareaRef}
-        autoFocus
-        onInput={handleInput}
-        onKeyDown={handleKeyDown}
-        onBlur={blur}
-        className="fixed top-0 left-0 w-0 h-0 opacity-0 overflow-hidden pointer-events-none"
-      />
-    </>
+      </div>
+    </main>
   );
 }
