@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BiShareAlt } from "react-icons/bi";
+import { BiArrowBack, BiShareAlt } from "react-icons/bi";
 import { Button } from "@/app/_components/ui/button";
 import { useUpdateDocument } from "../_api";
 import { ShareDialog } from "./share-dialog";
@@ -22,8 +22,19 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
   const [isShareOpen, setIsShareOpen] = useState(false);
 
   return (
-    <header className="flex items-center gap-4 border-b border-gray-400/50 pb-2">
-      <div className="min-w-0 flex-1 px-4">
+    <header className="flex items-center gap-2 border-b border-gray-400/50 pb-2">
+      <Button
+        href="/editor"
+        variant="ghost"
+        size="icon"
+        aria-label="Back to notebooks"
+        title="Back to notebooks"
+        className="shrink-0"
+      >
+        <BiArrowBack size={22} />
+      </Button>
+
+      <div className="min-w-0 flex-1 pr-4">
         {isLoading ? (
           <div className="h-10 w-1/2 animate-pulse bg-gray-100" />
         ) : (

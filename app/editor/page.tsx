@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { BiPlus } from "react-icons/bi";
+import { BiArrowBack, BiPlus } from "react-icons/bi";
 import { NotebookCard, NotebookCardSkeleton } from "./_components/notebook-card";
 import { Button } from "../_components/ui/button";
 import { useCreateDocument, useGetDocuments } from "./_api";
@@ -24,11 +24,23 @@ export default function Notebooks() {
     <main className="min-h-screen w-full bg-white px-6 py-16 text-black sm:px-12">
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest">
-              Collaborative Editor
-            </p>
-            <h1 className="mt-3 text-4xl font-extrabold">Notebooks</h1>
+          <div className="flex items-end gap-3">
+            <Button
+              href="/"
+              variant="ghost"
+              size="icon"
+              aria-label="Back to home"
+              title="Back to home"
+              className="-ml-2 shrink-0"
+            >
+              <BiArrowBack size={24} />
+            </Button>
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-widest">
+                Collaborative Editor
+              </p>
+              <h1 className="mt-3 text-4xl font-extrabold">Notebooks</h1>
+            </div>
           </div>
 
           <Button onClick={handleCreate} disabled={createDocument.isPending}>
