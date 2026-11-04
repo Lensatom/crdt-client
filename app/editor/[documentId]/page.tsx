@@ -62,6 +62,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
   )[]) => {
     const payload = {
       userBuffer: personalBuffer,
+      documentId: documentId,
       operations
     }
     console.log("sent", { payload })
