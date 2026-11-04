@@ -13,11 +13,18 @@ export const useGetDocumentById = ({ id }: { id: string }) => {
   return documents
 }
 
+export interface IDocumentNode {
+  id: string
+  documentId: string
+  orderKey: string
+  content: string
+}
+
 export const useGetDocumentNodes = ({ id }: { id: string }) => {
   const documents = useQuery({
     queryKey: ["documents", id, "nodes"],
     queryFn: async () => {
-      const response = await api.get(`/document/node/${id}`)
+      const response = await api.get<IDocumentNode[]>(`/operations/${id}`)
       return response.data
     }
   })
@@ -28,14 +35,11 @@ export const useUpdateDocument = ({ id }: { id: string }) => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    // Run saves for the same notebook one after another, so a slow
-    // request can't finish last and overwrite a newer name.
     scope: { id: `update-document-${id}` },
     mutationFn: async (payload: { name: string }) => {
       const response = await api.patch<IDocument>(`/documents/${id}`, payload)
       return response.data
     },
-    // Show the new name straight away, and roll back if the request fails.
     onMutate: async (payload) => {
       await queryClient.cancelQueries({ queryKey: ["documents", id], exact: true })
       const previous = queryClient.getQueryData<IDocument>(["documents", id])
