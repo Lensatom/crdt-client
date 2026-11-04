@@ -5,7 +5,7 @@ export const useGetDocumentById = ({ id }: { id: string }) => {
   const documents = useQuery({
     queryKey: ["documents", id],
     queryFn: async () => {
-      const response = await api.get(`/document/${id}`)
+      const response = await api.get(`/documents/${id}`)
       return response.data
     }
   })

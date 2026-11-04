@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Button } from "./_components/ui/button";
 
 export default function Home() {
 
@@ -16,15 +16,12 @@ export default function Home() {
         <p className="mt-6 text-lg leading-8">
           A real-time collaborative text editor built on a Conflict-free
           Replicated Data Types (CRDT) model, so everyone can write in the same
-          document at the same time.
+          notebook at the same time.
         </p>
 
-        <Link
-          href="/editor"
-          className="mt-10 border border-black bg-black px-8 py-3 text-base font-semibold text-white transition-colors hover:bg-white hover:text-black"
-        >
+        <Button href="/editor" size="lg" className="mt-10">
           Try it out
-        </Link>
+        </Button>
       </section>
     </main>
   )
