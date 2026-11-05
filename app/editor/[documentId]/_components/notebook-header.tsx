@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BiArrowBack, BiShareAlt } from "react-icons/bi";
+import { BiArrowBack, BiBug, BiShareAlt } from "react-icons/bi";
 import { Button } from "@/app/_components/ui/button";
 import { useUpdateDocument } from "../_api";
+import { BugReportDialog } from "./bug-report-dialog";
 import { ShareDialog } from "./share-dialog";
 
 const FALLBACK_NAME = "Untitled";
@@ -20,6 +21,7 @@ interface NotebookHeaderProps {
 
 export function NotebookHeader({ notebookId, name, isLoading, onDone }: NotebookHeaderProps) {
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isBugReportOpen, setIsBugReportOpen] = useState(false);
 
   return (
     <header className="flex items-center gap-2 border-b border-gray-400/50 pb-2">
@@ -45,6 +47,17 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
       <Button
         variant="ghost"
         size="icon"
+        onClick={() => setIsBugReportOpen(true)}
+        aria-label="Report a bug"
+        title="Report a bug"
+        className="shrink-0"
+      >
+        <BiBug size={22} />
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => setIsShareOpen(true)}
         aria-label="Share notebook"
         title="Share notebook"
@@ -56,6 +69,12 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
       <ShareDialog
         open={isShareOpen}
         onClose={() => setIsShareOpen(false)}
+        notebookId={notebookId}
+      />
+
+      <BugReportDialog
+        open={isBugReportOpen}
+        onClose={() => setIsBugReportOpen(false)}
         notebookId={notebookId}
       />
     </header>

@@ -60,3 +60,19 @@ export const useUpdateDocument = ({ id }: { id: string }) => {
     }
   })
 }
+
+export interface IBugReportPayload {
+  documentId: string
+  description: string
+  email?: string
+  pageUrl: string
+}
+
+export const useReportBug = () => {
+  return useMutation({
+    mutationFn: async (payload: IBugReportPayload) => {
+      const response = await api.post<ApiResponse<unknown>>("/bug-reports", payload)
+      return response.data.data
+    }
+  })
+}
