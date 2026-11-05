@@ -6,7 +6,6 @@ export interface IDocument {
   name: string
   createdAt: string
   updatedAt: string
-  // Not sent by the API yet; the documents page falls back to dummy text.
   preview?: string
 }
 
@@ -16,7 +15,8 @@ export const useGetDocuments = () => {
     queryFn: async () => {
       const response = await api.get<IDocument[]>("/documents")
       return response.data
-    }
+    },
+    refetchOnMount: "always"
   })
 }
 

@@ -26,7 +26,8 @@ export const useGetDocumentNodes = ({ id }: { id: string }) => {
     queryFn: async () => {
       const response = await api.get<IDocumentNode[]>(`/operations/${id}`)
       return response.data
-    }
+    },
+    refetchOnMount: "always"
   })
   return documents
 }
