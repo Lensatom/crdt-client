@@ -18,7 +18,7 @@ export interface NotebookCardProps {
   id: string;
   name: string;
   updatedAt: string;
-  preview?: string;
+  preview?: string | null;
 }
 
 export function NotebookCard({ id, name, updatedAt, preview }: NotebookCardProps) {

@@ -1,4 +1,4 @@
-import { api } from "@/app/_config/axios"
+import { api, ApiResponse } from "@/app/_config/axios"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { IDocument } from "../../_api"
 
@@ -6,8 +6,8 @@ export const useGetDocumentById = ({ id }: { id: string }) => {
   const documents = useQuery({
     queryKey: ["documents", id],
     queryFn: async () => {
-      const response = await api.get<IDocument>(`/documents/${id}`)
-      return response.data
+      const response = await api.get<ApiResponse<IDocument>>(`/documents/${id}`)
+      return response.data.data
     }
   })
   return documents
@@ -24,8 +24,8 @@ export const useGetDocumentNodes = ({ id }: { id: string }) => {
   const documents = useQuery({
     queryKey: ["documents", id, "nodes"],
     queryFn: async () => {
-      const response = await api.get<IDocumentNode[]>(`/operations/${id}`)
-      return response.data
+      const response = await api.get<ApiResponse<IDocumentNode[]>>(`/operations/${id}`)
+      return response.data.data
     },
     refetchOnMount: "always"
   })
@@ -38,8 +38,8 @@ export const useUpdateDocument = ({ id }: { id: string }) => {
   return useMutation({
     scope: { id: `update-document-${id}` },
     mutationFn: async (payload: { name: string }) => {
-      const response = await api.patch<IDocument>(`/documents/${id}`, payload)
-      return response.data
+      const response = await api.patch<ApiResponse<IDocument>>(`/documents/${id}`, payload)
+      return response.data.data
     },
     onMutate: async (payload) => {
       await queryClient.cancelQueries({ queryKey: ["documents", id], exact: true })

@@ -1,4 +1,4 @@
-import { api } from "@/app/_config/axios"
+import { api, ApiResponse } from "@/app/_config/axios"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 export interface IDocument {
@@ -6,15 +6,17 @@ export interface IDocument {
   name: string
   createdAt: string
   updatedAt: string
-  preview?: string
+  lastVisitedAt: string | null
+  preview: string | null
+  isPreviewStale: boolean
 }
 
 export const useGetDocuments = () => {
   return useQuery({
     queryKey: ["documents"],
     queryFn: async () => {
-      const response = await api.get<IDocument[]>("/documents")
-      return response.data
+      const response = await api.get<ApiResponse<IDocument[]>>("/documents")
+      return response.data.data
     },
     refetchOnMount: "always"
   })
@@ -25,8 +27,8 @@ export const useCreateDocument = () => {
 
   return useMutation({
     mutationFn: async (payload: { name: string }) => {
-      const response = await api.post<IDocument>("/documents", payload)
-      return response.data
+      const response = await api.post<ApiResponse<IDocument>>("/documents", payload)
+      return response.data.data
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["documents"], exact: true })

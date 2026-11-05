@@ -9,6 +9,33 @@ export const api = axios.create({
   },
 });
 
+// Every backend response is wrapped like this; the payload is in `data`.
+export interface ApiResponseMeta {
+  requestId: string;
+  timestamp: string;
+  method: string;
+  path: string;
+  durationMs?: number;
+  count?: number;
+}
+
+export interface ApiResponse<T> {
+  success: true;
+  data: T;
+  meta: ApiResponseMeta;
+}
+
+export interface ApiErrorResponse {
+  success: false;
+  error: {
+    statusCode: number;
+    code: string;
+    message: string;
+    details?: unknown;
+  };
+  meta: ApiResponseMeta;
+}
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
