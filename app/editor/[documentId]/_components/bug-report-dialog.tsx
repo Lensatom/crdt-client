@@ -29,7 +29,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function BugReportForm({ notebookId, onClose }: { notebookId: string; onClose: () => void }) {
   const [email, setEmail] = useState("");
-  const [description, setDescription] = useState("");
+  const [whatHappened, setWhatHappened] = useState("");
   const [emailError, setEmailError] = useState("");
   const { mutate: reportBug, isPending, isSuccess, isError } = useReportBug();
 
@@ -51,8 +51,8 @@ function BugReportForm({ notebookId, onClose }: { notebookId: string; onClose: (
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmedEmail = email.trim();
-    const trimmedDescription = description.trim();
-    if (!trimmedDescription) return;
+    const trimmedWhatHappened = whatHappened.trim();
+    if (!trimmedWhatHappened) return;
 
     if (trimmedEmail && !EMAIL_PATTERN.test(trimmedEmail)) {
       setEmailError("Enter a valid email, or leave it empty.");
@@ -62,7 +62,7 @@ function BugReportForm({ notebookId, onClose }: { notebookId: string; onClose: (
 
     reportBug({
       documentId: notebookId,
-      description: trimmedDescription,
+      whatHappened: trimmedWhatHappened,
       email: trimmedEmail || undefined,
       pageUrl: window.location.href,
     });
@@ -93,16 +93,16 @@ function BugReportForm({ notebookId, onClose }: { notebookId: string; onClose: (
         </p>
       )}
 
-      <label htmlFor="bug-description" className="mt-4 block text-sm font-semibold">
+      <label htmlFor="bug-what-happened" className="mt-4 block text-sm font-semibold">
         What happened?
       </label>
       <textarea
-        id="bug-description"
+        id="bug-what-happened"
         required
         autoFocus
         rows={5}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
+        value={whatHappened}
+        onChange={(e) => setWhatHappened(e.target.value)}
         placeholder="Describe the bug and what you were doing when it happened."
         className="mt-2 w-full resize-y border border-black px-3 py-2 text-sm outline-none"
       />
@@ -115,7 +115,7 @@ function BugReportForm({ notebookId, onClose }: { notebookId: string; onClose: (
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={isPending || !description.trim()}>
+        <Button type="submit" size="sm" disabled={isPending || !whatHappened.trim()}>
           {isPending ? "Sending..." : "Send report"}
         </Button>
       </div>

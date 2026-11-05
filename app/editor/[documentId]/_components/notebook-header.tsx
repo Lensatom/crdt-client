@@ -44,16 +44,7 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
         )}
       </div>
 
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => setIsBugReportOpen(true)}
-        aria-label="Report a bug"
-        title="Report a bug"
-        className="shrink-0"
-      >
-        <BiBug size={22} />
-      </Button>
+
 
       <Button
         variant="ghost"
@@ -63,7 +54,18 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
         title="Share notebook"
         className="shrink-0"
       >
-        <BiShareAlt size={22} />
+        <BiShareAlt size={22} className="p-px" />
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => setIsBugReportOpen(true)}
+        aria-label="Report a bug"
+        title="Report a bug"
+        className="shrink-0"
+      >
+        <BiBug size={22} />
       </Button>
 
       <ShareDialog

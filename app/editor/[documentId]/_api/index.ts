@@ -63,7 +63,7 @@ export const useUpdateDocument = ({ id }: { id: string }) => {
 
 export interface IBugReportPayload {
   documentId: string
-  description: string
+  whatHappened: string
   email?: string
   pageUrl: string
 }
