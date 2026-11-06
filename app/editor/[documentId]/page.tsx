@@ -10,6 +10,7 @@ import { useBroadcastOperations } from "./_hooks/useBroadcastOperations";
 import { useEditorWithOperations } from "./_hooks/useEditorWithOperations";
 import { useLoadInitialNodes } from "./_hooks/useLoadInitialNodes";
 import { useOperationsSocket } from "./_hooks/useOperationsSocket";
+import { useCursorPresence } from "./_hooks/useCursorPresence";
 import { editorStore } from "./_stores/editorStore";
 
 export default function Home({ params }: { params: Promise<{ documentId: string }> }) {
@@ -47,6 +48,8 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
     editorStore,
     focus
   });
+
+  useCursorPresence({ socketRef, isConnected, editorStore })
 
   const { broadcastOperations } = useBroadcastOperations({
     socketRef,

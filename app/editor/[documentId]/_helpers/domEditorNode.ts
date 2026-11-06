@@ -1,4 +1,4 @@
-import { editorStore } from "../_stores/editorStore";
+import { editorStore, NodeCursor } from "../_stores/editorStore";
 
 export interface HTMLDomEditorNodeElement extends HTMLSpanElement {
   destroy: () => void;
@@ -25,6 +25,26 @@ export function scrollCursorIntoView() {
       window.scrollBy({ top: scrollNeeded, behavior: "smooth" });
     }
   });
+}
+
+// One caret element. Several can sit in the same character span, since each is absolutely positioned.
+// `side` is which edge of that character the caret is on.
+function createCaret(cursor: NodeCursor, side: "left" | "right"): HTMLSpanElement {
+  const caret = document.createElement("span");
+  const edge = side === "left" ? "left-0" : "right-0";
+
+  if (cursor.isLocal) {
+    // Only this user's caret gets the id, so scrollCursorIntoView follows it and not someone else's.
+    caret.id = "active-cursor";
+    caret.className = `absolute ${edge} bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]`;
+    return caret;
+  }
+
+  // pointer-events-none so it doesn't block clicks on the text around it.
+  caret.className = `pointer-events-none absolute ${edge} bottom-[12px] z-10 w-0.5 h-6`;
+  // Inline style, since Tailwind can't generate classes for colors that are only known at runtime.
+  caret.style.backgroundColor = cursor.color ?? "#2563eb";
+  return caret;
 }
 
 export function createDomEditorNode(
@@ -73,7 +93,15 @@ export function createDomEditorNode(
     element.title = orderKey
 
     const focusedNodeOrderKey = node.focusedNodeOrderKey;
-    const focusedAt = node.focusedAt;
+
+    // All carets in this node (this user's and other people's), grouped by index.
+    const cursorsAt = new Map<number, NodeCursor[]>();
+    for (const cursor of node.cursors as NodeCursor[]) {
+      cursorsAt.set(cursor.index, [...(cursorsAt.get(cursor.index) ?? []), cursor]);
+    }
+    const appendCarets = (parent: HTMLElement, index: number, side: "left" | "right") => {
+      for (const cursor of cursorsAt.get(index) ?? []) parent.appendChild(createCaret(cursor, side));
+    };
 
     const keySpan = document.createElement("span");
     // keySpan.className = getRandomColor(orderKey);
@@ -83,23 +111,15 @@ export function createDomEditorNode(
       charSpan.className = "relative inline-block w-1.5 h-12 align-top cursor-text";
       charSpan.addEventListener("click", () => updateFocus(orderKey, 0));
 
-      if (focusedNodeOrderKey === orderKey && focusedAt === 0) {
-        const caret = document.createElement("span");
-        caret.id = "active-cursor";
-        caret.className = "absolute left-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
-        charSpan.appendChild(caret);
-      }
+      appendCarets(charSpan, 0, "left");
       keySpan.appendChild(charSpan);
     } else {
       let currentWordSpan: HTMLSpanElement | null = null;
       let inTrailingSpaces = false;
 
       node.value.split("").forEach((char: string, index: number) => {
-        const isCaretLeft = focusedNodeOrderKey === orderKey && focusedAt === index;
-        const isCaretRight =
-          focusedNodeOrderKey === orderKey &&
-          focusedAt === index + 1 &&
-          index === node.value.length - 1;
+        // Carets after the last character have no character of their own, so they sit on its right edge.
+        const isLastChar = index === node.value.length - 1;
 
         if (char === "\n") {
           currentWordSpan = null;
@@ -109,13 +129,10 @@ export function createDomEditorNode(
           newlineWrapper.id = `${orderKey}-${index}`;
           newlineWrapper.className = "inline";
 
-          if (isCaretLeft) {
+          if (cursorsAt.has(index)) {
             const caretWrapper = document.createElement("span");
             caretWrapper.className = "relative inline-block w-0 h-12 align-top";
-            const caret = document.createElement("span");
-            caret.id = "active-cursor";
-            caret.className = "absolute left-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
-            caretWrapper.appendChild(caret);
+            appendCarets(caretWrapper, index, "left");
             newlineWrapper.appendChild(caretWrapper);
           }
 
@@ -133,13 +150,10 @@ export function createDomEditorNode(
           const br = document.createElement("br");
           newlineWrapper.appendChild(br);
 
-          if (isCaretRight) {
+          if (isLastChar && cursorsAt.has(index + 1)) {
             const caretWrapper = document.createElement("span");
             caretWrapper.className = "relative inline-block w-0 h-12 align-top";
-            const caret = document.createElement("span");
-            caret.id = "active-cursor";
-            caret.className = "absolute left-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
-            caretWrapper.appendChild(caret);
+            appendCarets(caretWrapper, index + 1, "left");
             newlineWrapper.appendChild(caretWrapper);
           }
 
@@ -179,18 +193,8 @@ export function createDomEditorNode(
           charSpan.className = "relative inline-block whitespace-pre h-12 align-top";
           charSpan.textContent = char;
 
-          if (isCaretLeft) {
-            const caret = document.createElement("span");
-            caret.id = "active-cursor";
-            caret.className = "absolute left-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
-            charSpan.appendChild(caret);
-          }
-          if (isCaretRight) {
-            const caret = document.createElement("span");
-            caret.id = "active-cursor";
-            caret.className = "absolute right-0 bottom-[16px] w-px h-5 bg-black animate-[blink-cursor_1s_step-end_infinite]";
-            charSpan.appendChild(caret);
-          }
+          appendCarets(charSpan, index, "left");
+          if (isLastChar) appendCarets(charSpan, index + 1, "right");
 
           const hitLeft = document.createElement("span");
           hitLeft.className = "absolute left-0 top-0 w-1/2 h-full cursor-text";
