@@ -14,8 +14,8 @@ let socket: Socket;
 export default function Home({ params }: { params: Promise<{ documentId: string }> }) {
   const { documentId } = use(params);
 
-  const { data: notebook, isLoading: notebookLoading } = useGetDocumentById({ id: documentId })
-  const { data: nodes, isLoading: nodesLoading } = useGetDocumentNodes({ id: documentId })
+  const { data: notebook, isLoading: isNotebookLoading } = useGetDocumentById({ id: documentId })
+  const { data: nodes, isLoading: isNodesLoading } = useGetDocumentNodes({ id: documentId })
 
   useEffect(() => {
     if (!nodes) return
@@ -162,12 +162,12 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
           <NotebookHeader
             notebookId={documentId}
             name={notebook?.name}
-            isLoading={notebookLoading}
+            isLoading={isNotebookLoading}
             onDone={focus}
           />
         </div>
 
-        <section className="relative w-[60%]">
+        <section className={`relative w-[60%] ${isNotebookLoading || isNodesLoading && "animate-pulse"}`}>
           <div className="w-full -mt-2.5">
             {Array.from({ length: lineCount }).map((_, index) => (
               <div key={index} className="w-full border-b border-gray-400/50 h-12" />
@@ -179,7 +179,10 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
               <div className="absolute top-0 left-0 w-full text-lg leading-12 px-4">
                 <p
                   id="editor-container"
-                  className={`w-full relative min-h-12 ${isFocused && "empty:after:absolute empty:after:left-0 empty:after:bottom-4 empty:after:w-px empty:after:h-5 empty:after:bg-black empty:after:animate-[blink-cursor_1s_step-end_infinite]"}`}
+                  className={`
+                    w-full relative min-h-12
+                    ${isFocused && !isNodesLoading && !isNotebookLoading && "empty:after:absolute empty:after:left-0 empty:after:bottom-4 empty:after:w-px empty:after:h-5 empty:after:bg-black empty:after:animate-[blink-cursor_1s_step-end_infinite]"}
+                  `}
                 />
               </div>
             </div>
@@ -193,6 +196,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
         onInput={handleInput}
         onKeyDown={handleKeyDown}
         onBlur={blur}
+        disabled={isNotebookLoading || isNodesLoading}
         className="fixed top-0 left-0 w-0 h-0 opacity-0 overflow-hidden pointer-events-none"
       />
     </>
