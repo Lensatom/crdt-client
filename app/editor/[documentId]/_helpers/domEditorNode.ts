@@ -10,9 +10,12 @@ export function scrollCursorIntoView() {
     if (!cursor) return;
 
     const rect = cursor.getBoundingClientRect();
-    const viewportHeight = window.innerHeight;
-    const bottomMargin = 160;
-    const topMargin = 120;
+    // visualViewport shrinks when a mobile keyboard opens; innerHeight doesn't.
+    const viewport = window.visualViewport;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const viewportHeight = viewportTop + (viewport?.height ?? window.innerHeight);
+    const bottomMargin = Math.min(160, viewportHeight * 0.25);
+    const topMargin = viewportTop + Math.min(120, viewportHeight * 0.2);
 
     if (rect.bottom > viewportHeight - bottomMargin) {
       const scrollNeeded = rect.bottom - (viewportHeight - bottomMargin);

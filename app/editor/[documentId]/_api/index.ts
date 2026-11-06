@@ -21,7 +21,7 @@ export interface IDocumentNode {
 }
 
 export const useGetDocumentNodes = ({ id }: { id: string }) => {
-  const documents = useQuery({
+  const nodes = useQuery({
     queryKey: ["documents", id, "nodes"],
     queryFn: async () => {
       const response = await api.get<ApiResponse<IDocumentNode[]>>(`/operations/${id}`)
@@ -29,7 +29,7 @@ export const useGetDocumentNodes = ({ id }: { id: string }) => {
     },
     refetchOnMount: "always"
   })
-  return documents
+  return nodes
 }
 
 export const useUpdateDocument = ({ id }: { id: string }) => {

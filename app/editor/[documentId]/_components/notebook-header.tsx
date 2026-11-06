@@ -24,7 +24,7 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
   const [isBugReportOpen, setIsBugReportOpen] = useState(false);
 
   return (
-    <header className="flex items-center gap-2 border-b border-gray-400/50 pb-2">
+    <header className="flex items-center gap-1 sm:gap-2 border-b border-gray-400/50 pb-2">
       <Button
         href="/editor"
         variant="ghost"
@@ -36,9 +36,9 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
         <BiArrowBack size={22} />
       </Button>
 
-      <div className="min-w-0 flex-1 pr-4">
+      <div className="min-w-0 flex-1 pr-1 sm:pr-4">
         {isLoading ? (
-          <div className="h-10 w-1/2 animate-pulse bg-gray-100" />
+          <div className="h-8 w-1/2 animate-pulse bg-gray-100 sm:h-10" />
         ) : (
           <NotebookTitle key={notebookId} notebookId={notebookId} name={name ?? ""} onDone={onDone} />
         )}
@@ -159,7 +159,7 @@ function NotebookTitle({ notebookId, name, onDone }: NotebookTitleProps) {
       placeholder={FALLBACK_NAME}
       aria-label="Notebook name"
       spellCheck={false}
-      className="w-full truncate bg-transparent text-3xl font-extrabold leading-tight text-black outline-none placeholder:text-gray-400"
+      className="w-full truncate bg-transparent text-2xl font-extrabold leading-tight text-black sm:text-3xl outline-none placeholder:text-gray-400"
     />
   );
 }

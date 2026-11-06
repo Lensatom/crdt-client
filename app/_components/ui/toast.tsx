@@ -58,7 +58,9 @@ function subscribe(listener: () => void) {
 }
 
 const getSnapshot = () => toasts;
-const getServerSnapshot = (): Toast[] => [];
+// Must return the same array every call, or React treats it as a change and loops.
+const EMPTY_TOASTS: Toast[] = [];
+const getServerSnapshot = () => EMPTY_TOASTS;
 
 export function Toaster() {
   const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

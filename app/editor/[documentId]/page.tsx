@@ -1,14 +1,15 @@
 "use client";
 
+import { toast } from "@/app/_components/ui/toast";
+import { API_URL, getErrorStatus } from "@/app/_config/axios";
+import { notFound } from "next/navigation";
 import React, { use, useEffect, useRef, useState } from "react";
 import { io, Socket } from 'socket.io-client';
-import { notFound } from "next/navigation";
-import { API_URL, getErrorStatus } from "@/app/_config/axios";
-import { toast } from "@/app/_components/ui/toast";
 import { useGetDocumentById, useGetDocumentNodes } from "./_api";
 import { NotebookHeader } from "./_components/notebook-header";
-import { createDomEditorNode, scrollCursorIntoView } from "./_helpers/domEditorNode";
+import { scrollCursorIntoView } from "./_helpers/domEditorNode";
 import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation, useEditorWithOperations } from "./_hooks/useEditorWithOperations";
+import { useLoadInitialNodes } from "./_hooks/useLoadInitialNodes";
 import { editorStore } from "./_stores/editorStore";
 
 let socket: Socket;
@@ -16,34 +17,15 @@ let socket: Socket;
 export default function Home({ params }: { params: Promise<{ documentId: string }> }) {
   const { documentId } = use(params);
 
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
   const { data: notebook, isLoading: isNotebookLoading, error: notebookError } = useGetDocumentById({ id: documentId })
   const { data: nodes, isLoading: isNodesLoading } = useGetDocumentNodes({ id: documentId })
 
-  useEffect(() => {
-    if (!nodes) return
-
-    const editorContainer = document.getElementById("editor-container")
-    if (editorContainer) editorContainer.innerHTML = ""
-    editorStore.clear()
-
-    for (let index = 0; index < nodes.length; index++) {
-      if (!nodes[index].content) continue
-
-      editorStore.insert(nodes[index].orderKey, nodes[index].content);
-      const newNodeEl = createDomEditorNode(nodes[index].orderKey, focus)
-      if (index > 0 && nodes[index - 1].content) {
-        const prevNodeEl = document.getElementById(nodes[index - 1].orderKey)
-        prevNodeEl?.after(newNodeEl)
-      } else {
-        document.getElementById("editor-container")?.appendChild(newNodeEl)
-      }
-    }
-  }, [nodes])
-
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
+  const [isConnected, setIsConnected] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
   const [lineCount, setLineCount] = useState(25);
+  const [personalBuffer, setPersonalBuffer] = useState<string>("0000")
 
   const focus = () => {
     textareaRef.current?.focus({ preventScroll: true });
@@ -54,9 +36,11 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
     setIsFocused(false)
   }
 
-  const [isConnected, setIsConnected] = useState(false);
-
-  const [personalBuffer, setPersonalBuffer] = useState<string>("0000")
+  useLoadInitialNodes({
+    nodes: nodes ?? [],
+    editorStore,
+    focus
+  })
 
   const broadcastOperation = (operations: (
     IInsertOperation |
@@ -170,8 +154,8 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
   return (
     <>
-      <main className="flex w-full flex-col items-center px-12 py-20">
-        <div className="mb-8 w-[60%]">
+      <main className="flex w-full flex-col items-center px-4 py-8 sm:px-8 sm:py-14 lg:px-12 lg:py-20">
+        <div className="fixed mb-6 w-full sm:mb-8 lg:w-[calc(60%-58px)]">
           <NotebookHeader
             notebookId={documentId}
             name={notebook?.name}
@@ -180,7 +164,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
           />
         </div>
 
-        <section className={`relative w-[60%] ${isNotebookLoading || isNodesLoading && "animate-pulse"}`}>
+        <section className={`relative w-full lg:w-[60%] mt-18 ${isNotebookLoading || isNodesLoading && "animate-pulse"}`}>
           <div className="w-full -mt-2.5">
             {Array.from({ length: lineCount }).map((_, index) => (
               <div key={index} className="w-full border-b border-gray-400/50 h-12" />
@@ -189,7 +173,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
           <div className="absolute top-0 w-full h-full">
             <div className="relative w-full h-full" onClick={focus}>
-              <div className="absolute top-0 left-0 w-full text-lg leading-12 px-4">
+              <div className="absolute top-0 left-0 w-full text-lg leading-12 px-2 sm:px-4">
                 <p
                   id="editor-container"
                   className={`
@@ -210,7 +194,12 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
         onKeyDown={handleKeyDown}
         onBlur={blur}
         disabled={isNotebookLoading || isNodesLoading}
-        className="fixed top-0 left-0 w-0 h-0 opacity-0 overflow-hidden pointer-events-none"
+        autoCapitalize="off"
+        autoCorrect="off"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label="Notebook content"
+        className="fixed top-0 left-0 w-0 h-0 opacity-0 overflow-hidden pointer-events-none text-base"
       />
     </>
   );
