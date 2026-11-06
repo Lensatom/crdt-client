@@ -2,6 +2,7 @@
 
 import React, { use, useEffect, useRef, useState } from "react";
 import { io, Socket } from 'socket.io-client';
+import { API_URL } from "@/app/_config/axios";
 import { useGetDocumentById, useGetDocumentNodes } from "./_api";
 import { NotebookHeader } from "./_components/notebook-header";
 import { createDomEditorNode, scrollCursorIntoView } from "./_helpers/domEditorNode";
@@ -95,8 +96,8 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
   }, []);
 
   useEffect(() => {
-    socket = io('http://localhost:4000/operations', {
-      auth: { documentId: "public" }
+    socket = io(`${API_URL}/operations`, {
+      auth: { documentId }
     });
 
     socket.on('connect', () => {
@@ -121,7 +122,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
     return () => {
       socket.disconnect();
     };
-  }, []);
+  }, [documentId]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Backspace") {
