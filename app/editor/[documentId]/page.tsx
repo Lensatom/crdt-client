@@ -1,18 +1,16 @@
 "use client";
 
-import { toast } from "@/app/_components/ui/toast";
-import { API_URL, getErrorStatus } from "@/app/_config/axios";
+import { getErrorStatus } from "@/app/_config/axios";
 import { notFound } from "next/navigation";
 import React, { use, useEffect, useRef, useState } from "react";
-import { io, Socket } from 'socket.io-client';
 import { useGetDocumentById, useGetDocumentNodes } from "./_api";
 import { NotebookHeader } from "./_components/notebook-header";
 import { scrollCursorIntoView } from "./_helpers/domEditorNode";
-import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation, useEditorWithOperations } from "./_hooks/useEditorWithOperations";
+import { useBroadcastOperations } from "./_hooks/useBroadcastOperations";
+import { useEditorWithOperations } from "./_hooks/useEditorWithOperations";
 import { useLoadInitialNodes } from "./_hooks/useLoadInitialNodes";
+import { useOperationsSocket } from "./_hooks/useOperationsSocket";
 import { editorStore } from "./_stores/editorStore";
-
-let socket: Socket;
 
 export default function Home({ params }: { params: Promise<{ documentId: string }> }) {
   const { documentId } = use(params);
@@ -22,10 +20,8 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
   const { data: notebook, isLoading: isNotebookLoading, error: notebookError } = useGetDocumentById({ id: documentId })
   const { data: nodes, isLoading: isNodesLoading } = useGetDocumentNodes({ id: documentId })
 
-  const [isConnected, setIsConnected] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
   const [lineCount, setLineCount] = useState(25);
-  const [personalBuffer, setPersonalBuffer] = useState<string>("0000")
 
   const focus = () => {
     textareaRef.current?.focus({ preventScroll: true });
@@ -42,24 +38,26 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
     focus
   })
 
-  const broadcastOperation = (operations: (
-    IInsertOperation |
-    IInsertBetweenOperation |
-    IDeleteOperation
-  )[]) => {
-    const payload = {
-      userBuffer: personalBuffer,
-      documentId: documentId,
-      operations
-    }
-    console.log("sent", { payload })
-    socket.emit('createOperation', payload);
-  };
+  const {
+    socket,
+    isConnected,
+    personalBuffer
+  } = useOperationsSocket({
+    documentId,
+    editorStore,
+    focus
+  });
 
-  const { changeEditorContent, effectExternalChanges } = useEditorWithOperations({
+  const { broadcastOperations } = useBroadcastOperations({
+    socket,
+    personalBuffer,
+    documentId
+  })
+
+  const { changeEditorContent } = useEditorWithOperations({
     editorStore: editorStore,
     personalBuffer: personalBuffer,
-    broadcastOperation: broadcastOperation,
+    broadcastOperations: broadcastOperations,
     focus: focus
   })
 
@@ -80,44 +78,6 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    socket = io(`${API_URL}/operations`, {
-      auth: { documentId }
-    });
-
-    socket.on('connect', () => {
-      setIsConnected(true);
-      toast.dismiss("socket-connection");
-      socket.emit(
-        'getUserBuffer',
-        {},
-        ({ userBuffer }: { userBuffer: string }) => {
-          setPersonalBuffer(userBuffer)
-        });
-    });
-
-    socket.on('disconnect', () => {
-      setIsConnected(false);
-    });
-
-    // socket.io keeps retrying, so reuse one toast id instead of stacking them.
-    socket.on('connect_error', () => {
-      toast.error("Lost connection to the server. Your changes may not sync until it reconnects.", {
-        id: "socket-connection",
-        duration: 10000,
-      });
-    });
-
-    socket.on('operationCreated', (newOp) => {
-      console.log("received", newOp)
-      effectExternalChanges(newOp.operations)
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [documentId]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Backspace") {
