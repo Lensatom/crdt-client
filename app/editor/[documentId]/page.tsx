@@ -2,7 +2,9 @@
 
 import React, { use, useEffect, useRef, useState } from "react";
 import { io, Socket } from 'socket.io-client';
-import { API_URL } from "@/app/_config/axios";
+import { notFound } from "next/navigation";
+import { API_URL, getErrorStatus } from "@/app/_config/axios";
+import { toast } from "@/app/_components/ui/toast";
 import { useGetDocumentById, useGetDocumentNodes } from "./_api";
 import { NotebookHeader } from "./_components/notebook-header";
 import { createDomEditorNode, scrollCursorIntoView } from "./_helpers/domEditorNode";
@@ -14,7 +16,7 @@ let socket: Socket;
 export default function Home({ params }: { params: Promise<{ documentId: string }> }) {
   const { documentId } = use(params);
 
-  const { data: notebook, isLoading: isNotebookLoading } = useGetDocumentById({ id: documentId })
+  const { data: notebook, isLoading: isNotebookLoading, error: notebookError } = useGetDocumentById({ id: documentId })
   const { data: nodes, isLoading: isNodesLoading } = useGetDocumentNodes({ id: documentId })
 
   useEffect(() => {
@@ -102,6 +104,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
     socket.on('connect', () => {
       setIsConnected(true);
+      toast.dismiss("socket-connection");
       socket.emit(
         'getUserBuffer',
         {},
@@ -112,6 +115,14 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
     socket.on('disconnect', () => {
       setIsConnected(false);
+    });
+
+    // socket.io keeps retrying, so reuse one toast id instead of stacking them.
+    socket.on('connect_error', () => {
+      toast.error("Lost connection to the server. Your changes may not sync until it reconnects.", {
+        id: "socket-connection",
+        duration: 10000,
+      });
     });
 
     socket.on('operationCreated', (newOp) => {
@@ -154,6 +165,8 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
     e.currentTarget.value = "";
     scrollCursorIntoView();
   };
+
+  if (getErrorStatus(notebookError) === 404) notFound()
 
   return (
     <>
