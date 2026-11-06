@@ -1,4 +1,4 @@
-const MAX_NODE_SIZE = 500;
+export const MAX_NODE_SIZE = 500;
 
 interface IEditorNode {
   orderKey: string;
@@ -30,13 +30,13 @@ class EditorNode implements IEditorNode {
   }
 }
 
-class EditorStore {
+export class EditorStore {
   root: IEditorNode | null = null;
 
   private listeners: Record<string, (() => void)[]> = {};
 
-  private focusedNodeOrderKey: string | null = null;
-  private focusedAt: number = -1;
+  focusedNodeOrderKey: string | null = null;
+  focusedAt: number = -1;
 
   getSnapshot(orderKeys: string[]): string {
     const docs: Record<
@@ -183,6 +183,11 @@ class EditorStore {
     if (this.root) {
       this.root.parent = null;
     }
+    if (value.length === 0) {
+      const prevNode = this.prev(orderKey);
+      this.delete(orderKey);
+      this.updateFocus(prevNode?.orderKey ?? "B0001", prevNode?.value.length ?? 0);
+    }
   }
 
   private updateNodeValue(
@@ -294,15 +299,22 @@ class EditorStore {
     return node;
   }
 
-  next(node: IEditorNode | null): IEditorNode | null {
+  next(nodeOrOrderKey: IEditorNode | string | null): IEditorNode | null {
+    if (!nodeOrOrderKey) return null;
+
+    let node: IEditorNode | null = null;
+    if (typeof nodeOrOrderKey === "string") {
+      node = this.nodeAtOrderKey(nodeOrOrderKey);
+    } else {
+      node = nodeOrOrderKey;
+    }
+
     if (!node) return null;
 
-    // Case 1: There is a right subtree.
     if (node.right) {
       return this.leftmost(node.right);
     }
 
-    // Case 2: Walk up until we come from a left child.
     let current = node;
     let parent = current.parent;
 
@@ -314,21 +326,47 @@ class EditorStore {
     return parent;
   }
 
-  // prev(orderKey: string): IEditorNode | null {
-  //   const node = this.nodeAtOrderKey(orderKey)
-  //   if (!node) return null
-  //   return this.prevNode(node.left);
-  // }
+  private rightmost(node: IEditorNode): IEditorNode {
+    while (node.right) {
+      node = node.right;
+    }
 
-  // private prevNode(node: IEditorNode | null): IEditorNode | null {
-  //   if (!node) {
-  //     return null;
-  //   }
-  //   if (!node.right) {
-  //     return node;
-  //   }
-  //   return this.prevNode(node.right);
-  // }
+    return node;
+  }
+
+  prev(nodeOrOrderKey: IEditorNode | string | null): IEditorNode | null {
+    if (!nodeOrOrderKey) return null;
+
+    let node: IEditorNode | null = null;
+    if (typeof nodeOrOrderKey === "string") {
+      node = this.nodeAtOrderKey(nodeOrOrderKey);
+    } else {
+      node = nodeOrOrderKey;
+    }
+
+    if (!node) return null;
+
+    if (node.left) {
+      return this.rightmost(node.left);
+    }
+
+    let current = node;
+    let parent = current.parent;
+
+    while (parent && current === parent.left) {
+      current = parent;
+      parent = parent.parent;
+    }
+
+    return parent;
+  }
+
+  clear() {
+    this.root = null;
+    this.focusedNodeOrderKey = "";
+    this.focusedAt = 0;
+    this.listeners = {};
+  }
 }
 
 export const editorStore = new EditorStore()
