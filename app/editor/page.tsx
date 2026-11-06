@@ -39,7 +39,7 @@ export default function Notebooks() {
               <p className="text-sm font-semibold uppercase tracking-widest">
                 Collaborative Editor
               </p>
-              <h1 className="mt-3 text-4xl font-extrabold">Notebooks</h1>
+              <h1 className="mt-2 text-4xl font-extrabold">Public Notebooks</h1>
             </div>
           </div>
 

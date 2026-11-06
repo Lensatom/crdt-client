@@ -15,8 +15,8 @@ export default function Home() {
 
         <p className="mt-6 text-lg leading-8">
           A real-time collaborative text editor built on a Conflict-free
-          Replicated Data Types (CRDT) model, so everyone can write in the same
-          notebook at the same time.
+          Replicated Data Types (CRDT) model, allowing multiple users write in the same
+          notebook at the same time without conflicts.
         </p>
 
         <Button href="/editor" size="lg" className="mt-10">
