@@ -11,14 +11,14 @@ interface IUseOperationsSocketProps {
   focus: () => void
 }
 
-let socket: Socket;
-
 export const useOperationsSocket = ({
   documentId,
   editorStore,
   focus
 }: IUseOperationsSocketProps) => {
 
+  // A ref, so other hooks always see the live socket (it's created inside the effect below).
+  const socketRef = useRef<Socket | null>(null);
   const reconnectAttempt = useRef(0);
   const reconnectTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -32,9 +32,10 @@ export const useOperationsSocket = ({
   })
 
   useEffect(() => {
-    socket = io(`${API_URL}/operations`, {
+    const socket = io(`${API_URL}/operations`, {
       auth: { documentId }
     });
+    socketRef.current = socket;
 
     socket.on('connect', () => {
       setIsConnected(true);
@@ -95,11 +96,12 @@ export const useOperationsSocket = ({
 
     return () => {
       socket.disconnect();
+      if (socketRef.current === socket) socketRef.current = null;
     };
   }, [documentId]);
 
   return {
-    socket,
+    socketRef,
     isConnected,
     personalBuffer
   }

@@ -39,7 +39,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
   })
 
   const {
-    socket,
+    socketRef,
     isConnected,
     personalBuffer
   } = useOperationsSocket({
@@ -49,7 +49,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
   });
 
   const { broadcastOperations } = useBroadcastOperations({
-    socket,
+    socketRef,
     personalBuffer,
     documentId
   })
