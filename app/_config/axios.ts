@@ -43,3 +43,16 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// Pulls a readable message out of any error thrown by an `api` call.
+export function getErrorMessage(error: unknown, fallback = "Something went wrong. Please try again."): string {
+  if (axios.isAxiosError<ApiErrorResponse>(error)) {
+    if (error.response?.data?.error?.message) return error.response.data.error.message;
+    if (!error.response) return "Can't reach the server. Check your connection.";
+  }
+  return fallback;
+}
+
+export function getErrorStatus(error: unknown): number | undefined {
+  return axios.isAxiosError(error) ? error.response?.status : undefined;
+}

@@ -6,7 +6,7 @@ import { NotebookCard, NotebookCardSkeleton } from "./_components/notebook-card"
 import { Button } from "../_components/ui/button";
 import { useCreateDocument, useGetDocuments } from "./_api";
 
-const gridClasses = "grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+const gridClasses = "grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-8 md:grid-cols-3 xl:grid-cols-4";
 
 export default function Notebooks() {
   const router = useRouter();
@@ -21,7 +21,7 @@ export default function Notebooks() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-white px-6 py-16 text-black sm:px-12">
+    <main className="min-h-dvh w-full bg-white px-4 py-10 text-black sm:px-12 sm:py-16">
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-end gap-3">
@@ -39,7 +39,7 @@ export default function Notebooks() {
               <p className="text-sm font-semibold uppercase tracking-widest">
                 Collaborative Editor
               </p>
-              <h1 className="mt-3 text-4xl font-extrabold">Notebooks</h1>
+              <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">Public Notebooks</h1>
             </div>
           </div>
 
@@ -54,7 +54,7 @@ export default function Notebooks() {
           </p>
         )}
 
-        <section className="mt-12">
+        <section className="mt-8 sm:mt-12">
           {isLoading ? (
             <ul className={gridClasses}>
               {Array.from({ length: 8 }).map((_, index) => (
@@ -66,7 +66,7 @@ export default function Notebooks() {
           ) : isError ? (
             <p className="text-gray-600">Couldn&apos;t load notebooks. Please refresh the page.</p>
           ) : !documents?.length ? (
-            <div className="border border-dashed border-gray-400 px-6 py-16 text-center">
+            <div className="border border-dashed border-gray-400 px-6 py-12 text-center sm:py-16">
               <p className="text-lg font-semibold">No notebooks yet</p>
               <p className="mt-2 text-gray-600">Create one to start writing.</p>
             </div>

@@ -85,7 +85,7 @@ function BugReportForm({ notebookId, onClose }: { notebookId: string; onClose: (
         placeholder="you@example.com"
         aria-invalid={!!emailError}
         aria-describedby={emailError ? "bug-email-error" : undefined}
-        className="mt-2 w-full border border-black px-3 py-2 text-sm outline-none"
+        className="mt-2 w-full border border-black px-3 py-2 text-base outline-none sm:text-sm"
       />
       {emailError && (
         <p id="bug-email-error" className="mt-1 text-sm text-red-600">
@@ -104,7 +104,7 @@ function BugReportForm({ notebookId, onClose }: { notebookId: string; onClose: (
         value={whatHappened}
         onChange={(e) => setWhatHappened(e.target.value)}
         placeholder="Describe the bug and what you were doing when it happened."
-        className="mt-2 w-full resize-y border border-black px-3 py-2 text-sm outline-none"
+        className="mt-2 w-full resize-y border border-black px-3 py-2 text-base outline-none sm:text-sm"
       />
 
       <p className="mt-2 min-h-5 text-sm text-red-600" aria-live="polite">

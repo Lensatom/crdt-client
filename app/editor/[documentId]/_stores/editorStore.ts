@@ -1,5 +1,22 @@
 export const MAX_NODE_SIZE = 500;
 
+// Another person's caret, as `index` characters into the node `orderKey`.
+export interface RemoteCursor {
+  orderKey: string;
+  index: number;
+  color: string;
+}
+
+// A caret to draw inside one node. `isLocal` is this user's own caret.
+export interface NodeCursor {
+  id: string;
+  index: number;
+  isLocal: boolean;
+  color?: string;
+}
+
+export const LOCAL_CURSOR_ID = "local";
+
 interface IEditorNode {
   orderKey: string;
   value: string;
@@ -38,6 +55,19 @@ export class EditorStore {
   focusedNodeOrderKey: string | null = null;
   focusedAt: number = -1;
 
+  // Other people's carets, keyed by their client id.
+  remoteCursors = new Map<string, RemoteCursor>();
+
+  // Called whenever this user's own caret moves (used to send it to other people).
+  private localFocusListeners = new Set<() => void>();
+
+  onLocalFocusChange(listener: () => void) {
+    this.localFocusListeners.add(listener);
+    return () => {
+      this.localFocusListeners.delete(listener);
+    };
+  }
+
   getSnapshot(orderKeys: string[]): string {
     const docs: Record<
       string,
@@ -47,7 +77,8 @@ export class EditorStore {
         isFull: boolean,
         orderKey: string,
         focusedAt: number,
-        focusedNodeOrderKey: string | null
+        focusedNodeOrderKey: string | null,
+        cursors: NodeCursor[]
       }> = {};
 
     for (let i = 0; i < orderKeys.length; i++) {
@@ -59,7 +90,8 @@ export class EditorStore {
         isFull: node.isFull,
         orderKey: node.orderKey,
         focusedAt: this.focusedAt,
-        focusedNodeOrderKey: this.focusedNodeOrderKey
+        focusedNodeOrderKey: this.focusedNodeOrderKey,
+        cursors: this.cursorsInNode(orderKeys[i]),
       };
     }
 
@@ -94,6 +126,43 @@ export class EditorStore {
       this.listeners[prevFocusedNodeOrderKey]?.forEach((listener) => {
         listener();
       });
+    }
+    this.localFocusListeners.forEach((listener) => listener());
+  }
+
+  // Every caret inside one node: this user's (if it's here) plus everyone else's.
+  private cursorsInNode(orderKey: string): NodeCursor[] {
+    const cursors: NodeCursor[] = [];
+    if (this.focusedNodeOrderKey === orderKey) {
+      cursors.push({ id: LOCAL_CURSOR_ID, index: this.focusedAt, isLocal: true });
+    }
+    for (const [id, cursor] of this.remoteCursors) {
+      if (cursor.orderKey !== orderKey) continue;
+      cursors.push({ id, index: cursor.index, isLocal: false, color: cursor.color });
+    }
+    return cursors;
+  }
+
+  // Sets (or with `null`, removes) another person's caret, and redraws the nodes it left and entered.
+  updateRemoteCursor(clientId: string, cursor: RemoteCursor | null) {
+    const prev = this.remoteCursors.get(clientId);
+    if (cursor) this.remoteCursors.set(clientId, cursor);
+    else this.remoteCursors.delete(clientId);
+
+    const affected = new Set<string>();
+    if (prev) affected.add(prev.orderKey);
+    if (cursor) affected.add(cursor.orderKey);
+    for (const key of affected) {
+      this.listeners[key]?.forEach((listener) => listener());
+    }
+  }
+
+  // Removes every remote caret, e.g. after losing the connection, when they may be out of date.
+  clearRemoteCursors() {
+    const affected = new Set([...this.remoteCursors.values()].map((cursor) => cursor.orderKey));
+    this.remoteCursors.clear();
+    for (const key of affected) {
+      this.listeners[key]?.forEach((listener) => listener());
     }
   }
 
@@ -365,8 +434,15 @@ export class EditorStore {
     this.root = null;
     this.focusedNodeOrderKey = "";
     this.focusedAt = 0;
+    this.remoteCursors.clear();
     this.listeners = {};
   }
 }
 
 export const editorStore = new EditorStore()
+
+// Development only: lets you test remote carets from the browser console, e.g.
+//   editorStore.updateRemoteCursor("test", { orderKey: editorStore.focusedNodeOrderKey, index: 3, color: "#db2777" })
+if (process.env.NODE_ENV === "development" && typeof window !== "undefined") {
+  (window as unknown as { editorStore: EditorStore }).editorStore = editorStore
+}

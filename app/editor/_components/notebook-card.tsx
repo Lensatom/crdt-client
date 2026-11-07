@@ -32,7 +32,7 @@ export function NotebookCard({ id, name, updatedAt, preview }: NotebookCardProps
           {preview}
         </p>
       </div>
-      <h2 className="mt-2 truncate text-lg font-bold group-hover:underline">{name}</h2>
+      <h2 className="mt-2 truncate text-base font-bold group-hover:underline sm:text-lg">{name}</h2>
       <p className="text-xs -mt-1 text-gray-500">Last updated {formatDate(updatedAt)}</p>
     </Link>
   );
