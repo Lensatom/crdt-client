@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import React, { use, useEffect, useRef, useState } from "react";
 import { useGetDocumentById, useGetDocumentNodes } from "./_api";
 import { NotebookHeader } from "./_components/notebook-header";
+import { caretFromPoint } from "./_helpers/caretFromPoint";
 import { scrollCursorIntoView } from "./_helpers/domEditorNode";
 import { useBroadcastOperations } from "./_hooks/useBroadcastOperations";
 import { useEditorWithOperations } from "./_hooks/useEditorWithOperations";
@@ -28,6 +29,15 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
     textareaRef.current?.focus({ preventScroll: true });
     setIsFocused(true);
   };
+  // Clicks on the text itself are handled by each character. This handles every other click
+  // in the notebook by moving the caret to the closest spot in the text.
+  const focusClosestToClick = (e: React.MouseEvent) => {
+    const container = document.getElementById("editor-container");
+    const caret = container && caretFromPoint(container, e.clientX, e.clientY);
+    if (caret) editorStore.updateFocus(caret.orderKey, caret.index);
+    focus();
+  };
+
   const blur = () => {
     editorStore.updateFocus("", 0)
     setIsFocused(false)
@@ -136,7 +146,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
           </div>
 
           <div className="absolute top-0 w-full h-full">
-            <div className="relative w-full h-full" onClick={focus}>
+            <div className="relative w-full h-full cursor-text" onClick={focusClosestToClick}>
               <div className="absolute top-0 left-0 w-full text-lg leading-12 px-2 sm:px-4">
                 <p
                   id="editor-container"
