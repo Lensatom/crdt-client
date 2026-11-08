@@ -1,9 +1,11 @@
-import { RefObject, useCallback, useEffect, useRef } from "react";
+import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { Socket } from "socket.io-client";
 import { toast } from "@/app/_components/ui/toast";
 import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation } from "./useEditorWithOperations";
 
 type Operation = IInsertOperation | IInsertBetweenOperation | IDeleteOperation;
+
+export type SaveStatus = "saved" | "saving";
 
 type CreateOperationAck =
   | { ok: true }
@@ -24,6 +26,8 @@ const SYNC_INTERVAL_MS = 200;
 const ACK_TIMEOUT_MS = 5000;
 const FAILURES_BEFORE_TOAST = 3;
 const SYNC_TOAST_ID = "operation-sync";
+// Stay on "saving" this long after the last batch is sent, so the icon doesn't flicker while typing.
+const SAVED_DELAY_MS = 600;
 
 export const useBroadcastOperations = ({
   socketRef,
@@ -34,6 +38,18 @@ export const useBroadcastOperations = ({
   const inFlight = useRef<Batch | null>(null);
   const failureCount = useRef(0);
   const personalBufferRef = useRef(personalBuffer);
+
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // Called after a batch finishes: shows "saved" once nothing is left to send.
+  const markSavedIfIdle = useCallback(() => {
+    if (inFlight.current || queue.current.length > 0) return;
+    clearTimeout(savedTimer.current);
+    savedTimer.current = setTimeout(() => {
+      if (!inFlight.current && queue.current.length === 0) setSaveStatus("saved");
+    }, SAVED_DELAY_MS);
+  }, []);
 
   useEffect(() => {
     personalBufferRef.current = personalBuffer;
@@ -55,6 +71,7 @@ export const useBroadcastOperations = ({
       inFlight.current = null;
       if (failureCount.current >= FAILURES_BEFORE_TOAST) toast.dismiss(SYNC_TOAST_ID);
       failureCount.current = 0;
+      markSavedIfIdle();
     };
 
     const sync = async () => {
@@ -85,6 +102,7 @@ export const useBroadcastOperations = ({
       } else if (ack && !ack.retryable) {
         inFlight.current = null;
         failureCount.current = 0;
+        markSavedIfIdle();
         console.error("Operation rejected:", ack.error);
         toast.error("Some of your changes couldn't be saved. Refresh the page to see the latest version.", {
           id: SYNC_TOAST_ID,
@@ -107,8 +125,9 @@ export const useBroadcastOperations = ({
     return () => {
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(savedTimer.current);
     };
-  }, [socketRef, documentId]);
+  }, [socketRef, documentId, markSavedIfIdle]);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -120,7 +139,9 @@ export const useBroadcastOperations = ({
 
   const broadcastOperations = useCallback((operations: Operation[]) => {
     queue.current.push(...operations);
+    clearTimeout(savedTimer.current);
+    setSaveStatus("saving");
   }, []);
 
-  return { broadcastOperations };
+  return { broadcastOperations, saveStatus };
 };

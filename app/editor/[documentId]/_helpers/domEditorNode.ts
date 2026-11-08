@@ -47,6 +47,8 @@ function createCaret(cursor: NodeCursor, side: "left" | "right"): HTMLSpanElemen
   return caret;
 }
 
+const WORD_CLASS = "inline-flex flex-wrap max-w-full align-top";
+
 export function createDomEditorNode(
   orderKey: string,
   focus: () => void
@@ -79,6 +81,17 @@ export function createDomEditorNode(
     editorStore.updateFocus(key, index);
   };
 
+  // Makes `target` a click zone that puts the caret at `index`. The data attributes let
+  // caretFromPoint find the nearest zone when someone clicks blank space in the notebook.
+  const makeCaretTarget = (target: HTMLElement, index: number) => {
+    target.dataset.caretKey = orderKey;
+    target.dataset.caretIndex = String(index);
+    target.addEventListener("click", (e) => {
+      e.stopPropagation();
+      updateFocus(orderKey, index);
+    });
+  };
+
   const render = () => {
     const dataString = editorStore.getSnapshot([orderKey]);
     const data = JSON.parse(dataString);
@@ -109,7 +122,7 @@ export function createDomEditorNode(
     if (node.value.length === 0) {
       const charSpan = document.createElement("span");
       charSpan.className = "relative inline-block w-1.5 h-12 align-top cursor-text";
-      charSpan.addEventListener("click", () => updateFocus(orderKey, 0));
+      makeCaretTarget(charSpan, 0);
 
       appendCarets(charSpan, 0, "left");
       keySpan.appendChild(charSpan);
@@ -140,10 +153,7 @@ export function createDomEditorNode(
           clickLeftWrapper.className = "relative inline-block w-0 h-12 align-top";
           const clickLeft = document.createElement("span");
           clickLeft.className = "absolute right-0 top-0 w-3 h-full cursor-text";
-          clickLeft.addEventListener("click", (e) => {
-            e.stopPropagation();
-            updateFocus(orderKey, index);
-          });
+          makeCaretTarget(clickLeft, index);
           clickLeftWrapper.appendChild(clickLeft);
           newlineWrapper.appendChild(clickLeftWrapper);
 
@@ -161,10 +171,7 @@ export function createDomEditorNode(
           clickRightWrapper.className = "relative inline-block w-0 h-12 align-top";
           const clickRight = document.createElement("span");
           clickRight.className = "absolute left-0 top-0 w-3 h-full cursor-text";
-          clickRight.addEventListener("click", (e) => {
-            e.stopPropagation();
-            updateFocus(orderKey, index + 1);
-          });
+          makeCaretTarget(clickRight, index + 1);
           clickRightWrapper.appendChild(clickRight);
           newlineWrapper.appendChild(clickRightWrapper);
 
@@ -175,14 +182,14 @@ export function createDomEditorNode(
           if (isWhitespace) {
             if (!currentWordSpan) {
               currentWordSpan = document.createElement("span");
-              currentWordSpan.className = "inline-block whitespace-nowrap";
+              currentWordSpan.className = WORD_CLASS;
               keySpan.appendChild(currentWordSpan);
             }
             inTrailingSpaces = true;
           } else {
             if (inTrailingSpaces || !currentWordSpan) {
               currentWordSpan = document.createElement("span");
-              currentWordSpan.className = "inline-block whitespace-nowrap";
+              currentWordSpan.className = WORD_CLASS;
               keySpan.appendChild(currentWordSpan);
               inTrailingSpaces = false;
             }
@@ -198,18 +205,12 @@ export function createDomEditorNode(
 
           const hitLeft = document.createElement("span");
           hitLeft.className = "absolute left-0 top-0 w-1/2 h-full cursor-text";
-          hitLeft.addEventListener("click", (e) => {
-            e.stopPropagation();
-            updateFocus(orderKey, index);
-          });
+          makeCaretTarget(hitLeft, index);
           charSpan.appendChild(hitLeft);
 
           const hitRight = document.createElement("span");
           hitRight.className = "absolute right-0 top-0 w-1/2 h-full cursor-text";
-          hitRight.addEventListener("click", (e) => {
-            e.stopPropagation();
-            updateFocus(orderKey, index + 1);
-          });
+          makeCaretTarget(hitRight, index + 1);
           charSpan.appendChild(hitRight);
 
           currentWordSpan.appendChild(charSpan);

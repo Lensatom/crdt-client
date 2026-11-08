@@ -5,12 +5,14 @@ import { notFound } from "next/navigation";
 import React, { use, useEffect, useRef, useState } from "react";
 import { useGetDocumentById, useGetDocumentNodes } from "./_api";
 import { NotebookHeader } from "./_components/notebook-header";
+import { caretFromPoint } from "./_helpers/caretFromPoint";
 import { scrollCursorIntoView } from "./_helpers/domEditorNode";
 import { useBroadcastOperations } from "./_hooks/useBroadcastOperations";
 import { useEditorWithOperations } from "./_hooks/useEditorWithOperations";
 import { useLoadInitialNodes } from "./_hooks/useLoadInitialNodes";
 import { useOperationsSocket } from "./_hooks/useOperationsSocket";
 import { useCursorPresence } from "./_hooks/useCursorPresence";
+import { usePresence } from "./_hooks/usePresence";
 import { editorStore } from "./_stores/editorStore";
 
 export default function Home({ params }: { params: Promise<{ documentId: string }> }) {
@@ -28,6 +30,15 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
     textareaRef.current?.focus({ preventScroll: true });
     setIsFocused(true);
   };
+  // Clicks on the text itself are handled by each character. This handles every other click
+  // in the notebook by moving the caret to the closest spot in the text.
+  const focusClosestToClick = (e: React.MouseEvent) => {
+    const container = document.getElementById("editor-container");
+    const caret = container && caretFromPoint(container, e.clientX, e.clientY);
+    if (caret) editorStore.updateFocus(caret.orderKey, caret.index);
+    focus();
+  };
+
   const blur = () => {
     editorStore.updateFocus("", 0)
     setIsFocused(false)
@@ -50,8 +61,9 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
   });
 
   useCursorPresence({ socketRef, isConnected, editorStore })
+  const people = usePresence({ socketRef, isConnected })
 
-  const { broadcastOperations } = useBroadcastOperations({
+  const { broadcastOperations, saveStatus } = useBroadcastOperations({
     socketRef,
     personalBuffer,
     documentId
@@ -117,17 +129,19 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
   return (
     <>
-      <main className="flex w-full flex-col items-center px-4 py-8 sm:px-8 sm:py-14 lg:px-12 lg:py-20">
-        <div className="fixed mb-6 w-full sm:mb-8 lg:w-[calc(60%-58px)]">
+      <main className="flex w-full flex-col items-center px-4 sm:px-8 lg:px-12">
+        <div className="fixed z-20 mb-6 w-full sm:mb-8 lg:w-[calc(60%-58px)] pt-4 bg-white">
           <NotebookHeader
             notebookId={documentId}
             name={notebook?.name}
             isLoading={isNotebookLoading}
+            saveStatus={saveStatus}
+            people={people}
             onDone={focus}
           />
         </div>
 
-        <section className={`relative w-full lg:w-[60%] mt-18 ${isNotebookLoading || isNodesLoading && "animate-pulse"}`}>
+        <section className={`relative w-full lg:w-[60%] mt-34 ${isNotebookLoading || isNodesLoading && "animate-pulse"}`}>
           <div className="w-full -mt-2.5">
             {Array.from({ length: lineCount }).map((_, index) => (
               <div key={index} className="w-full border-b border-gray-400/50 h-12" />
@@ -135,7 +149,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
           </div>
 
           <div className="absolute top-0 w-full h-full">
-            <div className="relative w-full h-full" onClick={focus}>
+            <div className="relative w-full h-full cursor-text" onClick={focusClosestToClick}>
               <div className="absolute top-0 left-0 w-full text-lg leading-12 px-2 sm:px-4">
                 <p
                   id="editor-container"
