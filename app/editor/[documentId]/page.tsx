@@ -51,7 +51,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
   useCursorPresence({ socketRef, isConnected, editorStore })
 
-  const { broadcastOperations } = useBroadcastOperations({
+  const { broadcastOperations, saveStatus } = useBroadcastOperations({
     socketRef,
     personalBuffer,
     documentId
@@ -123,6 +123,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
             notebookId={documentId}
             name={notebook?.name}
             isLoading={isNotebookLoading}
+            saveStatus={saveStatus}
             onDone={focus}
           />
         </div>

@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BiArrowBack, BiBug, BiShareAlt } from "react-icons/bi";
+import { TbCloudCheck, TbRefresh } from "react-icons/tb";
 import { Button } from "@/app/_components/ui/button";
 import { useUpdateDocument } from "../_api";
+import type { SaveStatus } from "../_hooks/useBroadcastOperations";
 import { BugReportDialog } from "./bug-report-dialog";
 import { ShareDialog } from "./share-dialog";
 
@@ -15,11 +17,12 @@ interface NotebookHeaderProps {
   notebookId: string;
   name?: string;
   isLoading?: boolean;
+  saveStatus?: SaveStatus;
   // Called when the user presses Enter in the title, to jump into the notebook.
   onDone?: () => void;
 }
 
-export function NotebookHeader({ notebookId, name, isLoading, onDone }: NotebookHeaderProps) {
+export function NotebookHeader({ notebookId, name, isLoading, saveStatus = "saved", onDone }: NotebookHeaderProps) {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isBugReportOpen, setIsBugReportOpen] = useState(false);
 
@@ -36,15 +39,16 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
         <BiArrowBack size={22} />
       </Button>
 
-      <div className="min-w-0 flex-1 pr-1 sm:pr-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2 pr-1 sm:pr-4">
         {isLoading ? (
           <div className="h-8 w-1/2 animate-pulse bg-gray-100 sm:h-10" />
         ) : (
-          <NotebookTitle key={notebookId} notebookId={notebookId} name={name ?? ""} onDone={onDone} />
+          <>
+            <NotebookTitle key={notebookId} notebookId={notebookId} name={name ?? ""} onDone={onDone} />
+
+          </>
         )}
       </div>
-
-
 
       <Button
         variant="ghost"
@@ -63,10 +67,12 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
         onClick={() => setIsBugReportOpen(true)}
         aria-label="Report a bug"
         title="Report a bug"
-        className="shrink-0"
+        className="shrink-0 mr-1"
       >
         <BiBug size={22} />
       </Button>
+
+      <SaveStatusIcon status={saveStatus} />
 
       <ShareDialog
         open={isShareOpen}
@@ -80,6 +86,27 @@ export function NotebookHeader({ notebookId, name, isLoading, onDone }: Notebook
         notebookId={notebookId}
       />
     </header>
+  );
+}
+
+function SaveStatusIcon({ status }: { status: SaveStatus }) {
+  const label = status === "saving" ? "Saving..." : "All changes saved";
+  return (
+    <span
+      role="status"
+      aria-label={label}
+      title={label}
+      className="flex shrink-0 items-center gap-1.5 text-black"
+    >
+      {status === "saving" ? (
+        <>
+          <TbRefresh size={20} className="animate-spin" />
+          <span className="whitespace-nowrap text-sm text-gray-600">Saving...</span>
+        </>
+      ) : (
+        <TbCloudCheck size={22} />
+      )}
+    </span>
   );
 }
 
@@ -130,36 +157,45 @@ function NotebookTitle({ notebookId, name, onDone }: NotebookTitleProps) {
     saveNow(nextName);
   };
 
+  const textClass = "text-2xl font-extrabold leading-tight sm:text-3xl";
+
+  // The input is only as wide as its text, so the save icon sits right after the title.
+  // The hidden copy of the text sets the width; the input sits on top of it.
   return (
-    <input
-      value={value}
-      onChange={(e) => {
-        setValue(e.target.value);
-        scheduleSave(e.target.value);
-      }}
-      onFocus={() => {
-        nameBeforeEdit.current = lastSavedName.current;
-      }}
-      onBlur={handleBlur}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          // Blurring saves right away; then hand focus to the notebook.
-          e.currentTarget.blur();
-          onDone?.();
-        } else if (e.key === "Escape") {
-          const input = e.currentTarget;
-          const original = nameBeforeEdit.current;
-          setValue(original);
-          saveNow(original);
-          // Let React apply the reverted value before blurring.
-          requestAnimationFrame(() => input.blur());
-        }
-      }}
-      placeholder={FALLBACK_NAME}
-      aria-label="Notebook name"
-      spellCheck={false}
-      className="w-full truncate bg-transparent text-2xl font-extrabold leading-tight text-black sm:text-3xl outline-none placeholder:text-gray-400"
-    />
+    <div className="relative min-w-0 max-w-full">
+      <span aria-hidden className={`invisible block overflow-hidden whitespace-pre pr-1 ${textClass}`}>
+        {value || FALLBACK_NAME}
+      </span>
+      <input
+        value={value}
+        onChange={(e) => {
+          setValue(e.target.value);
+          scheduleSave(e.target.value);
+        }}
+        onFocus={() => {
+          nameBeforeEdit.current = lastSavedName.current;
+        }}
+        onBlur={handleBlur}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            // Blurring saves right away; then hand focus to the notebook.
+            e.currentTarget.blur();
+            onDone?.();
+          } else if (e.key === "Escape") {
+            const input = e.currentTarget;
+            const original = nameBeforeEdit.current;
+            setValue(original);
+            saveNow(original);
+            // Let React apply the reverted value before blurring.
+            requestAnimationFrame(() => input.blur());
+          }
+        }}
+        placeholder={FALLBACK_NAME}
+        aria-label="Notebook name"
+        spellCheck={false}
+        className={`absolute inset-0 w-full truncate bg-transparent text-black outline-none placeholder:text-gray-400 ${textClass}`}
+      />
+    </div>
   );
 }
