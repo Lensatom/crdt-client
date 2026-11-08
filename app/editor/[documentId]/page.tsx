@@ -12,6 +12,7 @@ import { useEditorWithOperations } from "./_hooks/useEditorWithOperations";
 import { useLoadInitialNodes } from "./_hooks/useLoadInitialNodes";
 import { useOperationsSocket } from "./_hooks/useOperationsSocket";
 import { useCursorPresence } from "./_hooks/useCursorPresence";
+import { usePresence } from "./_hooks/usePresence";
 import { editorStore } from "./_stores/editorStore";
 
 export default function Home({ params }: { params: Promise<{ documentId: string }> }) {
@@ -60,6 +61,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
   });
 
   useCursorPresence({ socketRef, isConnected, editorStore })
+  const people = usePresence({ socketRef, isConnected })
 
   const { broadcastOperations, saveStatus } = useBroadcastOperations({
     socketRef,
@@ -127,18 +129,19 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
   return (
     <>
-      <main className="flex w-full flex-col items-center px-4 py-8 sm:px-8 sm:py-14 lg:px-12 lg:py-20">
-        <div className="fixed mb-6 w-full sm:mb-8 lg:w-[calc(60%-58px)]">
+      <main className="flex w-full flex-col items-center px-4 sm:px-8 lg:px-12">
+        <div className="fixed z-20 mb-6 w-full sm:mb-8 lg:w-[calc(60%-58px)] pt-4 bg-white">
           <NotebookHeader
             notebookId={documentId}
             name={notebook?.name}
             isLoading={isNotebookLoading}
             saveStatus={saveStatus}
+            people={people}
             onDone={focus}
           />
         </div>
 
-        <section className={`relative w-full lg:w-[60%] mt-18 ${isNotebookLoading || isNodesLoading && "animate-pulse"}`}>
+        <section className={`relative w-full lg:w-[60%] mt-34 ${isNotebookLoading || isNodesLoading && "animate-pulse"}`}>
           <div className="w-full -mt-2.5">
             {Array.from({ length: lineCount }).map((_, index) => (
               <div key={index} className="w-full border-b border-gray-400/50 h-12" />

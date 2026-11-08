@@ -7,7 +7,9 @@ import { Button } from "@/app/_components/ui/button";
 import { useUpdateDocument } from "../_api";
 import type { SaveStatus } from "../_hooks/useBroadcastOperations";
 import { BugReportDialog } from "./bug-report-dialog";
+import { PeopleAvatars } from "./people-avatars";
 import { ShareDialog } from "./share-dialog";
+import type { PresencePerson } from "../_hooks/usePresence";
 
 const FALLBACK_NAME = "Untitled";
 // How long to wait after the last keystroke before saving the name.
@@ -18,73 +20,77 @@ interface NotebookHeaderProps {
   name?: string;
   isLoading?: boolean;
   saveStatus?: SaveStatus;
+  people?: PresencePerson[];
   // Called when the user presses Enter in the title, to jump into the notebook.
   onDone?: () => void;
 }
 
-export function NotebookHeader({ notebookId, name, isLoading, saveStatus = "saved", onDone }: NotebookHeaderProps) {
+export function NotebookHeader({ notebookId, name, isLoading, saveStatus = "saved", people = [], onDone }: NotebookHeaderProps) {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isBugReportOpen, setIsBugReportOpen] = useState(false);
 
   return (
-    <header className="flex items-center gap-1 sm:gap-2 border-b border-gray-400/50 pb-2">
-      <Button
-        href="/editor"
-        variant="ghost"
-        size="icon"
-        aria-label="Back to notebooks"
-        title="Back to notebooks"
-        className="shrink-0"
-      >
-        <BiArrowBack size={22} />
-      </Button>
-
-      <div className="flex min-w-0 flex-1 items-center gap-2 pr-1 sm:pr-4">
-        {isLoading ? (
-          <div className="h-8 w-1/2 animate-pulse bg-gray-100 sm:h-10" />
-        ) : (
-          <>
-            <NotebookTitle key={notebookId} notebookId={notebookId} name={name ?? ""} onDone={onDone} />
-
-          </>
-        )}
+    <header className="flex flex-col gap-1 sm:gap-2 border-b border-gray-400/50 bg-white">
+      <div className="flex justify-between items-center px-2">
+        <SaveStatusIcon status={saveStatus} />
+        <PeopleAvatars people={people} />
       </div>
+      <div className="w-full flex items-center gap-1 sm:gap-2 mt-0.5">
+        <Button
+          href="/editor"
+          variant="ghost"
+          size="icon"
+          aria-label="Back to notebooks"
+          title="Back to notebooks"
+          className="shrink-0"
+        >
+          <BiArrowBack size={22} />
+        </Button>
 
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => setIsShareOpen(true)}
-        aria-label="Share notebook"
-        title="Share notebook"
-        className="shrink-0"
-      >
-        <BiShareAlt size={22} className="p-px" />
-      </Button>
+        <div className="flex min-w-0 flex-1 items-center gap-2 pr-1 sm:pr-4">
+          {isLoading ? (
+            <div className="h-8 w-1/2 animate-pulse bg-gray-100 sm:h-10" />
+          ) : (
+            <>
+              <NotebookTitle key={notebookId} notebookId={notebookId} name={name ?? ""} onDone={onDone} />
+            </>
+          )}
+        </div>
 
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => setIsBugReportOpen(true)}
-        aria-label="Report a bug"
-        title="Report a bug"
-        className="shrink-0 mr-1"
-      >
-        <BiBug size={22} />
-      </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setIsShareOpen(true)}
+          aria-label="Share notebook"
+          title="Share notebook"
+          className="shrink-0"
+        >
+          <BiShareAlt size={22} className="p-px" />
+        </Button>
 
-      <SaveStatusIcon status={saveStatus} />
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setIsBugReportOpen(true)}
+          aria-label="Report a bug"
+          title="Report a bug"
+          className="shrink-0 mr-1"
+        >
+          <BiBug size={22} />
+        </Button>
 
-      <ShareDialog
-        open={isShareOpen}
-        onClose={() => setIsShareOpen(false)}
-        notebookId={notebookId}
-      />
+        <ShareDialog
+          open={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+          notebookId={notebookId}
+        />
 
-      <BugReportDialog
-        open={isBugReportOpen}
-        onClose={() => setIsBugReportOpen(false)}
-        notebookId={notebookId}
-      />
+        <BugReportDialog
+          open={isBugReportOpen}
+          onClose={() => setIsBugReportOpen(false)}
+          notebookId={notebookId}
+        />
+      </div>
     </header>
   );
 }
