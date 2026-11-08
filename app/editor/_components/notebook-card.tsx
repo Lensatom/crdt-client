@@ -7,12 +7,30 @@ const ruledLines = {
   paddingTop: "2px",
 };
 
-const formatDate = (value: string) =>
-  new Date(value).toLocaleDateString(undefined, {
-    year: "numeric",
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+const formatDate = (value: string) => {
+  const date = new Date(value);
+  const now = new Date();
+  const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(date)) / DAY_MS);
+
+  if (daysAgo === 0) return `today, ${time}`;
+  if (daysAgo === 1) return `yesterday, ${time}`;
+  if (daysAgo > 1 && daysAgo < 7) {
+    return `${date.toLocaleDateString(undefined, { weekday: "long" })}, ${time}`;
+  }
+
+  const day = date.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
   });
+  return `${day}, ${time}`;
+};
 
 export interface NotebookCardProps {
   id: string;
@@ -23,7 +41,7 @@ export interface NotebookCardProps {
 
 export function NotebookCard({ id, name, updatedAt, preview }: NotebookCardProps) {
   return (
-    <Link href={`/editor/${id}`} className="group block">
+    <Link href={`/editor/${id}`} title={name} className="group block">
       <div className="aspect-3/4 w-full overflow-hidden border border-gray-300 bg-white pt-[10%] transition-all group-hover:border-black">
         <p
           className="h-full overflow-hidden px-[8%] text-[10px] leading-4.5 whitespace-pre-line text-gray-700"
