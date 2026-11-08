@@ -23,15 +23,14 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
   const { data: notebook, isLoading: isNotebookLoading, error: notebookError } = useGetDocumentById({ id: documentId })
   const { data: nodes, isLoading: isNodesLoading } = useGetDocumentNodes({ id: documentId })
 
-  const [isFocused, setIsFocused] = useState(true);
+  const [isFocused, setIsFocused] = useState(false);
   const [lineCount, setLineCount] = useState(25);
 
   const focus = () => {
     textareaRef.current?.focus({ preventScroll: true });
     setIsFocused(true);
   };
-  // Clicks on the text itself are handled by each character. This handles every other click
-  // in the notebook by moving the caret to the closest spot in the text.
+
   const focusClosestToClick = (e: React.MouseEvent) => {
     const container = document.getElementById("editor-container");
     const caret = container && caretFromPoint(container, e.clientX, e.clientY);
@@ -43,6 +42,12 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
     editorStore.updateFocus("", 0)
     setIsFocused(false)
   }
+
+  const isLoading = isNotebookLoading || isNodesLoading
+
+  useEffect(() => {
+    if (!isLoading) textareaRef.current?.focus({ preventScroll: true })
+  }, [isLoading])
 
   useLoadInitialNodes({
     nodes: nodes ?? [],
@@ -155,7 +160,7 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
                   id="editor-container"
                   className={`
                     w-full relative min-h-12
-                    ${isFocused && !isNodesLoading && !isNotebookLoading && "empty:after:absolute empty:after:left-0 empty:after:bottom-4 empty:after:w-px empty:after:h-5 empty:after:bg-black empty:after:animate-[blink-cursor_1s_step-end_infinite]"}
+                    ${(isFocused && !isNodesLoading && !isNotebookLoading) && "empty:after:absolute empty:after:left-0 empty:after:bottom-4 empty:after:w-px empty:after:h-5 empty:after:bg-black empty:after:animate-[blink-cursor_1s_step-end_infinite]"}
                   `}
                 />
               </div>
@@ -166,11 +171,11 @@ export default function Home({ params }: { params: Promise<{ documentId: string 
 
       <textarea
         ref={textareaRef}
-        autoFocus
         onInput={handleInput}
         onKeyDown={handleKeyDown}
+        onFocus={() => setIsFocused(true)}
         onBlur={blur}
-        disabled={isNotebookLoading || isNodesLoading}
+        disabled={isLoading}
         autoCapitalize="off"
         autoCorrect="off"
         autoComplete="off"
