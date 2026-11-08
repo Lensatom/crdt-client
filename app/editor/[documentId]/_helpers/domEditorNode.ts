@@ -47,6 +47,8 @@ function createCaret(cursor: NodeCursor, side: "left" | "right"): HTMLSpanElemen
   return caret;
 }
 
+const WORD_CLASS = "inline-flex flex-wrap max-w-full align-top";
+
 export function createDomEditorNode(
   orderKey: string,
   focus: () => void
@@ -180,14 +182,14 @@ export function createDomEditorNode(
           if (isWhitespace) {
             if (!currentWordSpan) {
               currentWordSpan = document.createElement("span");
-              currentWordSpan.className = "inline-block whitespace-nowrap";
+              currentWordSpan.className = WORD_CLASS;
               keySpan.appendChild(currentWordSpan);
             }
             inTrailingSpaces = true;
           } else {
             if (inTrailingSpaces || !currentWordSpan) {
               currentWordSpan = document.createElement("span");
-              currentWordSpan.className = "inline-block whitespace-nowrap";
+              currentWordSpan.className = WORD_CLASS;
               keySpan.appendChild(currentWordSpan);
               inTrailingSpaces = false;
             }
