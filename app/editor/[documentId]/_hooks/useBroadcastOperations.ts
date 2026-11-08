@@ -5,13 +5,11 @@ import { IDeleteOperation, IInsertBetweenOperation, IInsertOperation } from "./u
 
 type Operation = IInsertOperation | IInsertBetweenOperation | IDeleteOperation;
 
-// Mirrors CreateOperationAck on the server.
 type CreateOperationAck =
   | { ok: true }
   | { ok: false; error: string; retryable: boolean };
 
 interface Batch {
-  // Reused on every retry, so the server can tell a retry from a new batch.
   batchId: string;
   operations: Operation[];
 }
@@ -22,9 +20,8 @@ interface IUseBroadcastOperationsProps {
   documentId: string;
 }
 
-const SYNC_INTERVAL_MS = 1000;
+const SYNC_INTERVAL_MS = 200;
 const ACK_TIMEOUT_MS = 5000;
-// Failures in a row before telling the user their changes aren't saving.
 const FAILURES_BEFORE_TOAST = 3;
 const SYNC_TOAST_ID = "operation-sync";
 
@@ -33,10 +30,7 @@ export const useBroadcastOperations = ({
   personalBuffer,
   documentId,
 }: IUseBroadcastOperationsProps) => {
-  // Refs, so the queue survives re-renders and the loop always reads current values.
   const queue = useRef<Operation[]>([]);
-  // The batch being sent. It is retried as-is until the server accepts it,
-  // so new edits never get merged into a batch the server may already have.
   const inFlight = useRef<Batch | null>(null);
   const failureCount = useRef(0);
   const personalBufferRef = useRef(personalBuffer);
@@ -65,7 +59,6 @@ export const useBroadcastOperations = ({
 
     const sync = async () => {
       const socket = socketRef.current;
-      // While offline, wait. The connection toast already tells the user.
       if (!socket?.connected) return;
 
       if (!inFlight.current) {
@@ -83,7 +76,6 @@ export const useBroadcastOperations = ({
           operations: batch.operations,
         });
       } catch {
-        // No reply in time. Keep the batch and retry with the same batchId.
         handleFailure("no response from server");
         return;
       }
@@ -91,7 +83,6 @@ export const useBroadcastOperations = ({
       if (ack?.ok) {
         handleSuccess();
       } else if (ack && !ack.retryable) {
-        // Sending it again would fail the same way, so drop it and say so.
         inFlight.current = null;
         failureCount.current = 0;
         console.error("Operation rejected:", ack.error);
@@ -119,7 +110,6 @@ export const useBroadcastOperations = ({
     };
   }, [socketRef, documentId]);
 
-  // Warn before leaving the page while edits haven't reached the server.
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (inFlight.current || queue.current.length > 0) e.preventDefault();
