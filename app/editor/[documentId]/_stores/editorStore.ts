@@ -1,13 +1,11 @@
 export const MAX_NODE_SIZE = 500;
 
-// Another person's caret, as `index` characters into the node `orderKey`.
 export interface RemoteCursor {
   orderKey: string;
   index: number;
   color: string;
 }
 
-// A caret to draw inside one node. `isLocal` is this user's own caret.
 export interface NodeCursor {
   id: string;
   index: number;
@@ -24,6 +22,7 @@ interface IEditorNode {
   right: IEditorNode | null;
   parent: IEditorNode | null;
   size: number;
+  height: number;
   isFull: boolean;
 }
 
@@ -34,6 +33,7 @@ class EditorNode implements IEditorNode {
   right: IEditorNode | null;
   parent: IEditorNode | null;
   size: number;
+  height: number;
   isFull: boolean;
 
   constructor(orderKey: string, value: string) {
@@ -43,6 +43,7 @@ class EditorNode implements IEditorNode {
     this.right = null;
     this.parent = null;
     this.size = value.length;
+    this.height = 1;
     this.isFull = value.length >= MAX_NODE_SIZE;
   }
 }
@@ -55,10 +56,8 @@ export class EditorStore {
   focusedNodeOrderKey: string | null = null;
   focusedAt: number = -1;
 
-  // Other people's carets, keyed by their client id.
   remoteCursors = new Map<string, RemoteCursor>();
 
-  // Called whenever this user's own caret moves (used to send it to other people).
   private localFocusListeners = new Set<() => void>();
 
   onLocalFocusChange(listener: () => void) {
@@ -143,7 +142,6 @@ export class EditorStore {
     return cursors;
   }
 
-  // Sets (or with `null`, removes) another person's caret, and redraws the nodes it left and entered.
   updateRemoteCursor(clientId: string, cursor: RemoteCursor | null) {
     const prev = this.remoteCursors.get(clientId);
     if (cursor) this.remoteCursors.set(clientId, cursor);
@@ -157,7 +155,6 @@ export class EditorStore {
     }
   }
 
-  // Removes every remote caret, e.g. after losing the connection, when they may be out of date.
   clearRemoteCursors() {
     const affected = new Set([...this.remoteCursors.values()].map((cursor) => cursor.orderKey));
     this.remoteCursors.clear();
@@ -169,7 +166,59 @@ export class EditorStore {
   private updateMetadata(node: IEditorNode) {
     node.size =
       node.value.length + (node.left?.size ?? 0) + (node.right?.size ?? 0);
+    node.height = 1 + Math.max(this.height(node.left), this.height(node.right));
     node.isFull = node.value.length >= MAX_NODE_SIZE;
+  }
+
+  private height(node: IEditorNode | null): number {
+    return node?.height ?? 0;
+  }
+
+  private balanceFactor(node: IEditorNode): number {
+    return this.height(node.left) - this.height(node.right);
+  }
+
+  private rotateRight(y: IEditorNode): IEditorNode {
+    const x = y.left!;
+    this.setLeft(y, x.right);
+    this.setRight(x, y);
+    x.parent = null;
+    this.updateMetadata(y);
+    this.updateMetadata(x);
+    return x;
+  }
+
+  private rotateLeft(x: IEditorNode): IEditorNode {
+    const y = x.right!;
+    this.setRight(x, y.left);
+    this.setLeft(y, x);
+    y.parent = null;
+    this.updateMetadata(x);
+    this.updateMetadata(y);
+    return y;
+  }
+
+  private rebalance(node: IEditorNode): IEditorNode {
+    this.updateMetadata(node);
+    const balance = this.balanceFactor(node);
+
+    if (balance > 1) {
+      const left = node.left!;
+      if (this.balanceFactor(left) < 0) {
+        this.setLeft(node, this.rotateLeft(left));
+      }
+      return this.rotateRight(node);
+    }
+
+    if (balance < -1) {
+      const right = node.right!;
+      if (this.balanceFactor(right) > 0) {
+        this.setRight(node, this.rotateRight(right));
+      }
+      return this.rotateLeft(node);
+    }
+
+    return node;
   }
 
   private setLeft(parent: IEditorNode, child: IEditorNode | null) {
@@ -207,9 +256,7 @@ export class EditorStore {
       this.setRight(root, this.insertNode(root.right, newNode));
     }
 
-    this.updateMetadata(root);
-
-    return root;
+    return this.rebalance(root);
   }
 
   appendValue(orderKey: string, value: string) {
@@ -320,9 +367,7 @@ export class EditorStore {
       });
     }
 
-    this.updateMetadata(root);
-
-    return root;
+    return this.rebalance(root);
   }
 
   nodeAtPos(pos: number, node: IEditorNode | null = this.root): IEditorNode | null {
@@ -441,8 +486,6 @@ export class EditorStore {
 
 export const editorStore = new EditorStore()
 
-// Development only: lets you test remote carets from the browser console, e.g.
-//   editorStore.updateRemoteCursor("test", { orderKey: editorStore.focusedNodeOrderKey, index: 3, color: "#db2777" })
 if (process.env.NODE_ENV === "development" && typeof window !== "undefined") {
   (window as unknown as { editorStore: EditorStore }).editorStore = editorStore
 }
