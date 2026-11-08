@@ -103,7 +103,7 @@ export function createDomEditorNode(
     }
 
     element.innerHTML = "";
-    element.title = orderKey
+    // element.title = orderKey
 
     const focusedNodeOrderKey = node.focusedNodeOrderKey;
 
